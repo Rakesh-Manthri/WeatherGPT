@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from google import genai
 from google.genai import types
 from .weather_service import weather_service
@@ -7,69 +8,66 @@ from .spatial_downscaling import spatial_downscaling_engine
 from .panchangam_service import panchangam_service
 import asyncio
 
-_INDIAN_CITY_COORDS = {
-    "hyderabad": (17.3850, 78.4867),
-    "delhi": (28.6139, 77.2090),
-    "new delhi": (28.6139, 77.2090),
-    "mumbai": (19.0760, 72.8777),
-    "bengaluru": (12.9716, 77.5946),
-    "bangalore": (12.9716, 77.5946),
-    "chennai": (13.0827, 80.2707),
-    "kolkata": (22.5726, 88.3639),
-    "pune": (18.5204, 73.8567),
-    "varanasi": (25.3176, 82.9739),
-    "jaipur": (26.9124, 75.7873),
-    "tirupati": (13.6288, 79.4192),
-    "shimla": (31.1048, 77.1734),
-    "ooty": (11.4008, 76.7358),
-}
-
-def _resolve_location_coords(location: str) -> tuple[float, float]:
-    """Parse 'lat,lon' or match known Indian city names, defaulting to New Delhi."""
+def _resolve_location_with_name(location: str) -> tuple[float, float, str] | None:
+    """Resolve 'lat,lon' or geocode any global/Indian city, town, or place name."""
+    if not location or not location.strip():
+        return None
     if "," in location:
         try:
             parts = [p.strip() for p in location.split(",")[:2]]
-            return float(parts[0]), float(parts[1])
+            lat, lon = float(parts[0]), float(parts[1])
+            return lat, lon, f"{lat:.4f}, {lon:.4f}"
         except ValueError:
             pass
-    cleaned = location.strip().lower()
-    for city, coords in _INDIAN_CITY_COORDS.items():
-        if city in cleaned:
-            return coords
+    geo = weather_service.geocode_place(location)
+    if geo is not None:
+        return geo["lat"], geo["lon"], geo["name"]
+    return None
+
+def _resolve_location_coords(location: str) -> tuple[float, float]:
+    """Parse 'lat,lon' or geocode any city/place name, defaulting to New Delhi if unresolvable."""
+    resolved = _resolve_location_with_name(location)
+    if resolved is not None:
+        return resolved[0], resolved[1]
     return 28.6139, 77.2090
 
 # --- Tool Definitions ---
 
 def get_current_weather(location: str) -> str:
-    """Fetches real-time weather data from Open-Meteo. Input should be a city name or latitude,longitude."""
+    """Fetches real-time weather data from WeatherNext 3 / Open-Meteo for any city name or 'latitude,longitude'."""
     try:
-        if "," in location:
-            lat, lon = map(float, location.split(","))
-            return weather_service.get_current_conditions(lat, lon)
+        resolved = _resolve_location_with_name(location)
+        if resolved is not None:
+            lat, lon, name = resolved
+            conditions = weather_service.get_current_conditions(lat, lon)
+            return f"Live Weather for {name} ({lat}, {lon}): {conditions}"
     except Exception as e:
-        pass
-    
-    return f"Weather in {location}: 28.5°C, Partly Cloudy, Humidity 65%, Wind 12km/h."
+        return f"Unable to fetch weather for {location}: {e}"
+
+    return f"Could not resolve coordinates for location '{location}'. Please verify the place name."
 
 def get_satellite_weather_layer(location: str) -> str:
     """Fetches high-accuracy satellite-derived earth observation data (Land surface temp, solar radiation, soil moisture, atmospheric pressure) from Google Earth Engine."""
     try:
-        if "," in location:
-            lat, lon = map(float, location.split(","))
+        resolved = _resolve_location_with_name(location)
+        if resolved is not None:
+            lat, lon, _ = resolved
             return earth_engine_service.get_satellite_summary_for_ai(lat, lon)
-    except Exception as e:
+    except Exception:
         pass
     return "Google Earth Engine satellite telemetry active for precision atmospheric analysis."
 
 def get_weather_forecast(location: str) -> str:
-    """Fetches multi-day weather forecast from Open-Meteo."""
-    lat, lon = _resolve_location_coords(location)
+    """Fetches multi-day weather forecast from Open-Meteo for any city name or 'latitude,longitude'."""
+    resolved = _resolve_location_with_name(location)
+    lat, lon = (resolved[0], resolved[1]) if resolved else _resolve_location_coords(location)
+    name = resolved[2] if resolved else location
     daily = weather_service.get_daily_forecast_list(lat, lon, days=5)
     summary = ", ".join(
         f"{d['date']}: {d['condition']} {d['temp_min']}-{d['temp_max']}°C (rain {d['rain_chance']}%)"
         for d in daily[:5]
     )
-    return f"5-Day Forecast near ({lat}, {lon}): {summary}."
+    return f"5-Day Forecast for {name} ({lat}, {lon}): {summary}."
 
 def get_weather_alerts(location: str) -> str:
     """Checks for severe weather warnings or alerts for a location."""
@@ -94,19 +92,19 @@ def get_hyperlocal_downscaled_forecast(location: str) -> str:
     Fetches 1-2 km hyper-local spatially downscaled meteorological telemetry
     computed from 30m SRTM elevation lapse rates (-6.5 C/km), ESA WorldCover
     Urban Heat Island (UHI) & canopy cooling, coastal moderation, and terrain slope/aspect.
-    Input: 'latitude,longitude' (e.g. '31.1048,77.1734').
+    Input: city name or 'latitude,longitude' (e.g. 'Shimla' or '31.1048,77.1734').
     """
     try:
-        if "," in location:
-            parts = [p.strip() for p in location.split(",")[:2]]
-            lat, lon = float(parts[0]), float(parts[1])
+        resolved = _resolve_location_with_name(location)
+        if resolved is not None:
+            lat, lon, _ = resolved
             data = weather_service.get_structured_weather_data(lat, lon)
             return spatial_downscaling_engine.format_for_ai(data.get("spatial_downscaling"))
     except Exception:
         pass
     return (
         "Hyper-local spatial downscaling engine is active. "
-        "Provide coordinates as 'lat,lon' for 1km microclimate adjustments."
+        "Provide a city name or coordinates as 'lat,lon' for 1km microclimate adjustments."
     )
 
 def get_panchangam_weather_fusion(
@@ -163,8 +161,19 @@ class WeatherAIAgent:
         ]
         self.primary_model = 'gemini-3.5-flash-lite'
         self.fallback_model = 'gemini-3.5-flash'
-        
-        self.chat = self._create_chat(self.primary_model)
+        self._sessions: OrderedDict[str, Any] = OrderedDict()
+        self.chat = self._get_session_chat("default")
+
+    def _get_session_chat(self, session_id: str):
+        key = session_id or "default"
+        if key in self._sessions:
+            self._sessions.move_to_end(key)
+            return self._sessions[key]
+        chat = self._create_chat(self.primary_model)
+        self._sessions[key] = chat
+        if len(self._sessions) > 50:
+            self._sessions.popitem(last=False)
+        return chat
 
     def _create_chat(self, model_name: str):
         return self.client.chats.create(
@@ -175,10 +184,15 @@ class WeatherAIAgent:
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
                     "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation) "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
+                    "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "
+                    "When [Live Meteorological Telemetry for user's current GPS location ...] is present without a [Requested Target Location], "
+                    "only use those readings if the user is asking about their current/local weather; if the user mentions ANY specific city, town, or place "
+                    "(or compares multiple cities), ALWAYS call get_current_weather / get_weather_forecast / get_weathernext_forecast with that exact place name "
+                    "and NEVER substitute the user's current GPS location. "
                     "You can understand and respond fluently in Indian English and Indic languages (Hindi, Telugu, Tamil, Kannada, Bengali, Marathi, etc.). "
                     "Strictly honor any [Vernacular Language Rule: ...] instruction by writing exclusively in the requested language's native script (never Romanized transliteration unless asked) and incorporating authentic regional meteorological and agricultural terms. "
                     "When [Voice Assistant Mode: ...] is present, deliver a concise 3-to-5 sentence spoken-style answer without markdown tables, emojis, or URLs so text-to-speech playback sounds natural. "
-                    "When spatial downscaling context is provided, briefly highlight the hyper-local microclimate factors (such as elevation temperature offset, urban heat island, or coastal breeze) that distinguish the user's exact location from city-wide forecasts. "
+                    "When spatial downscaling context is provided, briefly highlight the hyper-local microclimate factors (such as elevation temperature offset, urban heat island, or coastal breeze) that distinguish the target location from city-wide forecasts. "
                     "When Panchangam / lunisolar / Muhurtham / farming context is present or requested, weave the exact Tithi, Nakshatra, Masa/Ritu, Abhijit Muhurtham vs Rahu Kaal windows, and weather alignment score directly into your guidance. "
                     "When answering weather inquiries, always provide: "
                     "1. A concise overview of the conditions and key trends. "
@@ -193,8 +207,9 @@ class WeatherAIAgent:
 
     async def get_response(self, user_message: str, session_id: str) -> str:
         """Process the user message and return the AI response with automatic model fallback."""
+        session_chat = self._get_session_chat(session_id)
         try:
-            response = await asyncio.to_thread(self.chat.send_message, user_message)
+            response = await asyncio.to_thread(session_chat.send_message, user_message)
             return response.text
         except Exception as e:
             err_str = str(e)

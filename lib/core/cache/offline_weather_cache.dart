@@ -44,6 +44,57 @@ class OfflineWeatherCache {
     }
   }
 
+  String _cityCacheSuffix(String cityName) {
+    return cityName.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+  }
+
+  /// Cache telemetry for a specifically queried city without overwriting the user's current GPS cache.
+  Future<void> saveCityTelemetry(String cityName, Map<String, dynamic> weatherData) async {
+    final suffix = _cityCacheSuffix(cityName);
+    if (suffix.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now().toIso8601String();
+      await prefs.setString('${_cacheKey}_city_$suffix', json.encode(weatherData));
+      await prefs.setString('${_timestampKey}_city_$suffix', now);
+    } catch (e) {
+      debugPrint('Error saving city weather cache for $cityName: $e');
+    }
+  }
+
+  /// Retrieve cached telemetry for a specific city if previously fetched online.
+  Future<Map<String, dynamic>?> getCityTelemetry(String cityName) async {
+    final suffix = _cityCacheSuffix(cityName);
+    if (suffix.isEmpty) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('${_cacheKey}_city_$suffix');
+      if (raw == null || raw.trim().isEmpty) return null;
+      return Map<String, dynamic>.from(json.decode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> getCityCacheAgeString(String cityName) async {
+    final suffix = _cityCacheSuffix(cityName);
+    if (suffix.isEmpty) return 'No cache available';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final tsStr = prefs.getString('${_timestampKey}_city_$suffix');
+      if (tsStr == null) return 'No cache available';
+      final ts = DateTime.tryParse(tsStr);
+      if (ts == null) return 'No cache available';
+      final diff = DateTime.now().difference(ts);
+      if (diff.inMinutes < 1) return 'Just now';
+      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+      if (diff.inHours < 24) return '${diff.inHours}h ago';
+      return '${diff.inDays}d ago';
+    } catch (_) {
+      return 'No cache available';
+    }
+  }
+
   /// Retrieve the cached weather telemetry, or null if empty or obsolete fallback.
   /// If provider is specified, searches that provider's cache first before falling back to default.
   Future<Map<String, dynamic>?> getCachedTelemetry({

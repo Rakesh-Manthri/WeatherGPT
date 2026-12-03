@@ -104,14 +104,42 @@ async def chat_completions(req: ChatRequest):
         lang_spec, voice_mode=req.voice_mode
     ) + " "
 
-    # Fetch structured weather data if coordinates are available
+    # Fetch structured weather data: prioritize explicitly requested place over GPS coordinates
     lat = req.lat
     lon = req.lon
+    location_name_override = ""
+    using_requested_location = False
+
+    requested_place = weather_service.resolve_requested_location(req.message)
+    if requested_place is not None:
+        lat = requested_place["lat"]
+        lon = requested_place["lon"]
+        location_name_override = requested_place["name"]
+        using_requested_location = True
+
     if lat is not None and lon is not None:
         try:
-            structured_weather = weather_service.get_structured_weather_data(lat, lon, provider=req.provider)
+            structured_weather = weather_service.get_structured_weather_data(
+                lat,
+                lon,
+                location_name=location_name_override,
+                provider=req.provider,
+            )
+            if using_requested_location:
+                structured_weather["is_requested_location"] = True
+
+            loc_label = structured_weather.get("location_name") or location_name_override or "Current Location"
+            if using_requested_location:
+                context_prefix += (
+                    f"[Requested Target Location: {loc_label} ({lat}, {lon}). "
+                    f"IMPORTANT: Answer specifically for {loc_label} using these meteorological readings and ignore the user's device GPS location: "
+                )
+            else:
+                context_prefix += (
+                    f"[Live Meteorological Telemetry for user's current GPS location {loc_label} ({lat}, {lon}) "
+                    f"(if the user asked about a different city/place, ignore these GPS readings and call your weather tools for that requested place): "
+                )
             context_prefix += (
-                f"[Live Meteorological Telemetry at ({lat}, {lon}): "
                 f"Temp={structured_weather['temperature']}°C, Condition={structured_weather['condition']}, "
                 f"High={structured_weather['temp_max']}°C, Low={structured_weather['temp_min']}°C, "
                 f"Humidity={structured_weather['humidity']}%, Wind={structured_weather['wind_speed']}km/h, "

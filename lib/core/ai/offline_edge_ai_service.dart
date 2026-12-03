@@ -275,41 +275,72 @@ class OfflineEdgeAiService {
       }
       final activeLang = resolvedLang ?? LocaleService.currentLanguage;
 
-      final cachedTelemetry = await OfflineWeatherCache.instance.getCachedTelemetry();
-      final cacheAge = await OfflineWeatherCache.instance.getCacheAgeString();
+      var cachedTelemetry = await OfflineWeatherCache.instance.getCachedTelemetry();
+      var cacheAge = await OfflineWeatherCache.instance.getCacheAgeString();
+
+      // Extract query intent and any explicitly requested place name
+      final intent = _extractIntent(userQuery);
+      final requestedCity = _extractRequestedCity(userQuery);
+
+      bool cityMissingFromOfflineCache = false;
+      String? primaryCachedLocationName = cachedTelemetry?['location_name']?.toString();
+
+      if (requestedCity != null &&
+          intent != 'emergency' &&
+          intent != 'greeting' &&
+          intent != 'gratitude' &&
+          intent != 'smalltalk' &&
+          intent != 'capabilities') {
+        final primaryMatches = primaryCachedLocationName != null &&
+            primaryCachedLocationName.toLowerCase().contains(requestedCity.toLowerCase());
+        if (!primaryMatches) {
+          final cityCached = await OfflineWeatherCache.instance.getCityTelemetry(requestedCity);
+          if (cityCached != null && cityCached.isNotEmpty) {
+            cachedTelemetry = cityCached;
+            cacheAge = await OfflineWeatherCache.instance.getCityCacheAgeString(requestedCity);
+          } else {
+            cityMissingFromOfflineCache = true;
+          }
+        }
+      }
+
       final hasCache = cachedTelemetry != null && cachedTelemetry.isNotEmpty;
 
-      // Extract query intent and slots
-      final intent = _extractIntent(userQuery);
-
       // Synthesize grounded response using cached sensor & Panchangam metrics
-      final reply = _synthesizeGroundedResponse(
-        query: userQuery,
-        intent: intent,
-        cache: cachedTelemetry,
-        cacheAge: cacheAge,
-        lang: activeLang,
-      );
+      final reply = cityMissingFromOfflineCache
+          ? _buildCityNotCachedResponse(
+              requestedCity: requestedCity!,
+              cachedLoc: primaryCachedLocationName,
+              lang: activeLang,
+            )
+          : _synthesizeGroundedResponse(
+              query: userQuery,
+              intent: intent,
+              cache: cachedTelemetry,
+              cacheAge: cacheAge,
+              lang: activeLang,
+            );
 
       final cleanTts = SpeechSanitizer.cleanForSpeech(reply, language: activeLang);
 
       // Only display the weather card bubble when the query explicitly asks for
-      // meteorological telemetry (weather, temperature, rain, AQI, wind, humidity, sky conditions).
-      // Emergency, smalltalk, clothing, farming, and fitness queries do not clutter with the card.
-      final isExplicitWeatherQuery = intent == 'current_weather' ||
-          intent == 'temperature' ||
-          intent == 'rain_forecast' ||
-          intent == 'air_quality' ||
-          intent == 'wind' ||
-          intent == 'humidity' ||
-          intent == 'sky_condition';
+      // meteorological telemetry (weather, temperature, rain, AQI, wind, humidity, sky conditions)
+      // AND the cache actually corresponds to the requested city/location.
+      final isExplicitWeatherQuery = !cityMissingFromOfflineCache &&
+          (intent == 'current_weather' ||
+              intent == 'temperature' ||
+              intent == 'rain_forecast' ||
+              intent == 'air_quality' ||
+              intent == 'wind' ||
+              intent == 'humidity' ||
+              intent == 'sky_condition');
 
       return EdgeInferenceResult(
         text: reply,
         ttsText: cleanTts,
         weatherData: isExplicitWeatherQuery ? cachedTelemetry : null,
         detectedLanguage: activeLang.englishName,
-        isGroundedOnCache: hasCache && isExplicitWeatherQuery,
+        isGroundedOnCache: !cityMissingFromOfflineCache && hasCache && isExplicitWeatherQuery,
         cacheAge: cacheAge,
       );
     } finally {
@@ -317,6 +348,64 @@ class OfflineEdgeAiService {
           statusNotifier.value == EdgeAiStatus.loading) {
         statusNotifier.value = _modelFile != null ? EdgeAiStatus.ready : EdgeAiStatus.notDownloaded;
       }
+    }
+  }
+
+  static const Set<String> _nonCityTokens = {
+    'here', 'there', 'my location', 'current location', 'this location',
+    'my area', 'my city', 'local', 'home', 'today', 'tomorrow', 'yesterday',
+    'tonight', 'now', 'right now', 'morning', 'afternoon', 'evening', 'night',
+    'week', 'weekend', 'rain', 'snow', 'wind', 'storm', 'weather', 'forecast',
+    'temperature', 'temp', 'aqi', 'celsius', 'fahrenheit', 'english', 'hindi',
+    'telugu', 'tamil', 'marathi', 'farming', 'agriculture', 'sowing', 'crop',
+    'crops', 'outdoor', 'outdoors', 'outside', 'running', 'walking', 'jogging',
+    'exercise', 'fitness', 'general', 'india', 'detail', 'details', 'all',
+    'cold weather', 'hot weather', 'rainy weather', 'cold', 'hot', 'warm',
+    'cool', 'humid', 'humidity', 'windy', 'sunny', 'cloudy', 'panchangam',
+    'panchang', 'tithi', 'muhurtham', 'wedding', 'travel', 'clothing', 'attire',
+    'help', 'your help', 'your', 'my', 'our', 'support', 'advice', 'info', 'information', 'thanks',
+  };
+
+  String? _extractRequestedCity(String query) {
+    final prep = RegExp(
+      r'\b(?:in|at|for|of|near)\s+([A-Za-z][A-Za-z\s\-]{1,35})',
+      caseSensitive: false,
+    );
+    for (final m in prep.allMatches(query)) {
+      var cand = (m.group(1) ?? '').trim();
+      cand = cand.split(RegExp(
+        r'\b(?:today|tomorrow|tonight|now|right now|this week|this weekend|please|weather|forecast|like)\b',
+        caseSensitive: false,
+      )).first.trim();
+      cand = cand.replaceAll(RegExp(r'^(?:the|my|this|a|an)\s+', caseSensitive: false), '').trim();
+      cand = cand.replaceAll(RegExp(r'[,.!?;:]+$'), '').trim();
+      if (cand.length >= 2 && !_nonCityTokens.contains(cand.toLowerCase())) {
+        return cand;
+      }
+    }
+    return null;
+  }
+
+  String _buildCityNotCachedResponse({
+    required String requestedCity,
+    required String? cachedLoc,
+    required AppLanguage lang,
+  }) {
+    final cachedHint = (cachedLoc != null && cachedLoc.isNotEmpty)
+        ? ' Local offline cache currently holds data for **$cachedLoc** only.'
+        : '';
+    switch (lang.code) {
+      case 'hi':
+        return '*(ऑफ़लाइन एज एआई)*\n\n**$requestedCity** का लाइव मौसम डेटा अभी ऑफ़लाइन कैश में उपलब्ध नहीं है। कृपया **$requestedCity** का पूर्वानुमान प्राप्त करने के लिए इंटरनेट से कनेक्ट करें।'
+            '${cachedLoc != null ? " (वर्तमान कैश केवल **$cachedLoc** के लिए है।)" : ""}';
+      case 'te':
+        return '*(ఆఫ్‌లైన్ ఎడ్జ్ AI)*\n\n**$requestedCity** యొక్క ప్రత్యక్ష వాతావరణ సమాచారం ఆఫ్‌లైన్ క్యాష్‌లో అందుబాటులో లేదు. **$requestedCity** వాతావరణం కోసం దయచేసి ఇంటర్నెట్‌తో కనెక్ట్ అవ్వండి.'
+            '${cachedLoc != null ? " (ప్రస్తుత క్యాష్ కేవలం **$cachedLoc** కోసం మాత్రమే ఉంది.)" : ""}';
+      case 'mr':
+        return '*(ऑफलाइन एज एआय)*\n\n**$requestedCity** साठी थेट हवामान डेटा सध्या ऑफलाइन कॅशमध्ये उपलब्ध नाही. कृपया **$requestedCity** चा अंदाज पाहण्यासाठी इंटरनेटशी कनेक्ट करा.'
+            '${cachedLoc != null ? " (सध्याचा कॅश केवळ **$cachedLoc** साठी आहे.)" : ""}';
+      default:
+        return '*(Offline Edge AI)*\n\nLive weather telemetry for **$requestedCity** is not cached on this device yet. Please connect to the internet to fetch the forecast for **$requestedCity**.$cachedHint';
     }
   }
 

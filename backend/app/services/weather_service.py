@@ -1,6 +1,7 @@
 import httpx
 import logging
 import math
+import re
 from typing import Dict, Any, List, Tuple, Optional
 from datetime import datetime, timezone, timedelta
 from .earth_engine_service import earth_engine_service
@@ -9,13 +10,424 @@ from .spatial_downscaling import spatial_downscaling_engine
 
 logger = logging.getLogger(__name__)
 
+_BUILTIN_CITIES: Dict[str, Tuple[float, float, str]] = {
+    "hyderabad": (17.3850, 78.4867, "Hyderabad"),
+    "secunderabad": (17.4399, 78.4983, "Secunderabad"),
+    "gachibowli": (17.4401, 78.3489, "Gachibowli"),
+    "delhi": (28.6139, 77.2090, "Delhi"),
+    "new delhi": (28.6139, 77.2090, "New Delhi"),
+    "mumbai": (19.0760, 72.8777, "Mumbai"),
+    "bengaluru": (12.9716, 77.5946, "Bengaluru"),
+    "bangalore": (12.9716, 77.5946, "Bengaluru"),
+    "chennai": (13.0827, 80.2707, "Chennai"),
+    "kolkata": (22.5726, 88.3639, "Kolkata"),
+    "pune": (18.5204, 73.8567, "Pune"),
+    "ahmedabad": (23.0225, 72.5714, "Ahmedabad"),
+    "jaipur": (26.9124, 75.7873, "Jaipur"),
+    "lucknow": (26.8467, 80.9462, "Lucknow"),
+    "varanasi": (25.3176, 82.9739, "Varanasi"),
+    "tirupati": (13.6288, 79.4192, "Tirupati"),
+    "visakhapatnam": (17.6868, 83.2185, "Visakhapatnam"),
+    "vizag": (17.6868, 83.2185, "Visakhapatnam"),
+    "vijayawada": (16.5062, 80.6480, "Vijayawada"),
+    "warangal": (17.9689, 79.5941, "Warangal"),
+    "karimnagar": (18.4386, 79.1288, "Karimnagar"),
+    "nizamabad": (18.6725, 78.0941, "Nizamabad"),
+    "khammam": (17.2473, 80.1514, "Khammam"),
+    "guntur": (16.3067, 80.4365, "Guntur"),
+    "rajahmundry": (17.0005, 81.8040, "Rajahmundry"),
+    "nellore": (14.4426, 79.9865, "Nellore"),
+    "kurnool": (15.8281, 78.0373, "Kurnool"),
+    "kochi": (9.9312, 76.2673, "Kochi"),
+    "cochin": (9.9312, 76.2673, "Kochi"),
+    "thiruvananthapuram": (8.5241, 76.9366, "Thiruvananthapuram"),
+    "trivandrum": (8.5241, 76.9366, "Thiruvananthapuram"),
+    "chandigarh": (30.7333, 76.7794, "Chandigarh"),
+    "bhopal": (23.2599, 77.4126, "Bhopal"),
+    "indore": (22.7196, 75.8577, "Indore"),
+    "patna": (25.5941, 85.1376, "Patna"),
+    "bhubaneswar": (20.2961, 85.8245, "Bhubaneswar"),
+    "guwahati": (26.1445, 91.7362, "Guwahati"),
+    "surat": (21.1702, 72.8311, "Surat"),
+    "nagpur": (21.1458, 79.0882, "Nagpur"),
+    "mysuru": (12.2958, 76.6394, "Mysuru"),
+    "mysore": (12.2958, 76.6394, "Mysuru"),
+    "coimbatore": (11.0168, 76.9558, "Coimbatore"),
+    "madurai": (9.9252, 78.1198, "Madurai"),
+    "shimla": (31.1048, 77.1734, "Shimla"),
+    "manali": (32.2432, 77.1892, "Manali"),
+    "ooty": (11.4008, 76.7358, "Ooty"),
+    "darjeeling": (27.0410, 88.2663, "Darjeeling"),
+    "leh": (34.1526, 77.5771, "Leh"),
+    "srinagar": (34.0837, 74.7973, "Srinagar"),
+    "dehradun": (30.3165, 78.0322, "Dehradun"),
+    "goa": (15.2993, 74.1240, "Goa"),
+    "panaji": (15.4909, 73.8278, "Panaji"),
+    "amritsar": (31.6340, 74.8723, "Amritsar"),
+    "agra": (27.1767, 78.0081, "Agra"),
+    "kanpur": (26.4499, 80.3319, "Kanpur"),
+    "ranchi": (23.3441, 85.3096, "Ranchi"),
+    "raipur": (21.2514, 81.6296, "Raipur"),
+    "tokyo": (35.6762, 139.6503, "Tokyo"),
+    "london": (51.5074, -0.1278, "London"),
+    "new york": (40.7128, -74.0060, "New York"),
+    "paris": (48.8566, 2.3522, "Paris"),
+    "dubai": (25.2048, 55.2708, "Dubai"),
+    "singapore": (1.3521, 103.8198, "Singapore"),
+    "sydney": (-33.8688, 151.2093, "Sydney"),
+    "melbourne": (-37.8136, 144.9631, "Melbourne"),
+    "los angeles": (34.0522, -118.2437, "Los Angeles"),
+    "san francisco": (37.7749, -122.4194, "San Francisco"),
+    "chicago": (41.8781, -87.6298, "Chicago"),
+    "seattle": (47.6062, -122.3321, "Seattle"),
+    "toronto": (43.6532, -79.3832, "Toronto"),
+    "berlin": (52.5200, 13.4050, "Berlin"),
+    "beijing": (39.9042, 116.4074, "Beijing"),
+    "seoul": (37.5665, 126.9780, "Seoul"),
+    "bangkok": (13.7563, 100.5018, "Bangkok"),
+    "oskaloosa": (41.2964, -92.6444, "Oskaloosa"),
+}
+
+_INDIC_CITY_ALIASES: Dict[str, str] = {
+    "హైదరాబాద్": "hyderabad",
+    "సికింద్రాబాద్": "secunderabad",
+    "విజయవాడ": "vijayawada",
+    "తిరుపతి": "tirupati",
+    "విశాఖపట్నం": "visakhapatnam",
+    "వరంగల్": "warangal",
+    "బెంగళూరు": "bengaluru",
+    "చెన్నై": "chennai",
+    "ముంబై": "mumbai",
+    "ఢిల్లీ": "delhi",
+    "हैदराबाद": "hyderabad",
+    "सिकंदराबाद": "secunderabad",
+    "दिल्ली": "delhi",
+    "नई दिल्ली": "new delhi",
+    "मुंबई": "mumbai",
+    "बेंगलुरु": "bengaluru",
+    "बंगलौर": "bengaluru",
+    "चेन्नई": "chennai",
+    "कोलकाता": "kolkata",
+    "पुणे": "pune",
+    "वाराणसी": "varanasi",
+    "जयपुर": "jaipur",
+    "तिरुपति": "tirupati",
+    "சென்னை": "chennai",
+    "பெங்களூரு": "bengaluru",
+    "மும்பை": "mumbai",
+    "டெல்லி": "delhi",
+}
+
+_NON_PLACE_WORDS = {
+    "the", "a", "an", "is", "are", "was", "were", "be", "been", "being",
+    "what", "whats", "what's", "how", "hows", "how's", "where", "when", "which", "who",
+    "tell", "give", "show", "get", "check", "find", "know", "see", "need", "want",
+    "about", "like", "good", "bad", "nice", "fine", "great", "best", "worst",
+    "should", "could", "would", "might", "may", "can", "will", "shall", "must",
+    "wear", "wearing", "carry", "carrying", "bring", "pack", "go", "going", "do", "does", "did",
+    "have", "has", "had", "i", "we", "they", "he", "she", "heavy", "light", "severe", "extreme",
+    "pleasant", "dry", "wet", "outdoor", "indoor",
+    "my", "our", "your", "his", "her", "their", "this", "that", "these", "those",
+    "in", "at", "for", "of", "on", "to", "from", "with", "by", "and", "or", "not",
+    "here", "there", "my location", "current location", "this location", "present location",
+    "my area", "my city", "my town", "my place", "my village", "local area", "local", "home",
+    "today", "today's", "todays", "tomorrow", "tomorrow's", "tomorrows", "yesterday",
+    "tonight", "tonight's", "now", "right now", "morning", "afternoon",
+    "evening", "night", "day", "days", "week", "weeks", "weekend", "month", "year",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december",
+    "rain", "snow", "sun", "wind", "storm", "storms", "fog", "cloud", "clouds", "heat",
+    "cold", "hot", "warm", "cool", "humid", "humidity", "weather", "forecast", "temperature",
+    "temp", "aqi", "air quality", "climate", "monsoon", "summer", "winter", "spring",
+    "autumn", "season", "conditions", "condition", "rainy", "windy", "sunny", "cloudy", "stormy",
+    "chance", "probability", "chances", "level", "levels", "index", "speed", "uv",
+    "celsius", "fahrenheit", "kelvin", "metric", "imperial", "km", "kmh", "mph", "percent",
+    "english", "hindi", "telugu", "tamil", "marathi", "kannada", "bengali",
+    "farming", "agriculture", "sowing", "crops", "crop", "wedding", "marriage", "travel",
+    "outdoor", "outdoors", "indoors", "outside", "running", "jogging", "walking", "exercise",
+    "fitness", "general", "clothing", "attire", "jacket", "umbrella",
+    "world", "earth", "sky", "emergency", "help", "me", "you", "us", "them", "it",
+    "detail", "details", "report", "summary", "alert", "alerts", "news", "map", "radar",
+    "all", "course", "sure", "mind", "fun", "fact", "work", "time", "least", "most",
+    "free", "particular", "example", "short", "brief", "advance", "person", "real",
+    "case", "order", "addition", "end", "start", "beginning", "future", "past", "present",
+    "area", "region", "place", "location", "city", "town", "village", "next", "current", "live",
+    "panchang", "panchangam", "tithi", "nakshatra", "muhurtham", "muhurth",
+}
+
+_CLAUSE_STOP_RE = re.compile(
+    r"\b(?:today|tomorrow|yesterday|tonight|right\s+now|now|currently|"
+    r"this\s+(?:morning|afternoon|evening|night|week|weekend|month)|"
+    r"next\s+(?:week|month|\d+\s+days?)|for\s+(?:the\s+)?next|"
+    r"please|pls|plz|weather|forecast|temperature|temp|aqi|air\s+quality|"
+    r"climate|conditions|humidity|wind|like|going|expected|is|are|was|were|"
+    r"in|at|for|of|near|around|on|with|"
+    r"and\s+(?:what|how|when|where|compare)|or\s+not)\b",
+    re.IGNORECASE,
+)
+
 class WeatherService:
     def __init__(self):
         self.base_url = "https://api.open-meteo.com/v1/forecast"
         self.aqi_url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+        self.geocoding_url = "https://geocoding-api.open-meteo.com/v1/search"
         self.nominatim_url = "https://nominatim.openstreetmap.org/reverse"
+        self.nominatim_search_url = "https://nominatim.openstreetmap.org/search"
         self._geocode_cache: Dict[Tuple[float, float], str] = {}
+        self._forward_geocode_cache: Dict[str, Optional[Dict[str, Any]]] = {}
         self._headers = {"User-Agent": "WeatherGPT-App/1.0 (contact@weathergpt.local)"}
+
+    @staticmethod
+    def _clean_place_candidate(raw: str) -> str:
+        text = raw.strip()
+        # Strip trailing/clause keywords like "today", "tomorrow", "right now", "weather"
+        parts = _CLAUSE_STOP_RE.split(text, maxsplit=1)
+        if parts:
+            text = parts[0].strip()
+        # Strip leading articles / generic place nouns
+        text = re.sub(
+            r"^(?:the\s+city\s+of|the\s+town\s+of|the\s+state\s+of|city\s+of|town\s+of|"
+            r"the|a|an|my|our|this|that)(?:\s+|$)",
+            "",
+            text,
+            flags=re.IGNORECASE,
+        ).strip()
+        # Strip leading stop words token-by-token (e.g. "what is the" -> "")
+        tokens = text.split()
+        while tokens and tokens[0].lower().strip(" ,.!?:;'\"()-") in _NON_PLACE_WORDS:
+            tokens.pop(0)
+        text = " ".join(tokens)
+        # Strip surrounding punctuation
+        text = text.strip(" ,.!?:;'\"()-")
+        # Collapse whitespace
+        text = re.sub(r"\s+", " ", text)
+        return text
+
+    @staticmethod
+    def _is_valid_place_candidate(candidate: str) -> bool:
+        if not candidate or len(candidate) < 2 or len(candidate) > 50:
+            return False
+        low = candidate.lower().strip()
+        if low in _NON_PLACE_WORDS:
+            return False
+        # Reject pure numbers or single-word generic filler
+        if re.fullmatch(r"[\d\s\W]+", low):
+            return False
+        tokens = low.split()
+        if len(tokens) > 5:
+            return False
+        if all(t in _NON_PLACE_WORDS for t in tokens):
+            return False
+        return True
+
+    def geocode_place(self, place_name: str) -> Optional[Dict[str, Any]]:
+        """
+        Forward geocode a city, town, or address into {'name', 'display_name', 'lat', 'lon'}.
+        Uses Open-Meteo Geocoding API first, Nominatim search fallback, and built-in city table.
+        """
+        cleaned = re.sub(r"\s+", " ", place_name).strip(" ,.!?:;'\"()-")
+        if not cleaned or len(cleaned) < 2:
+            return None
+
+        low = cleaned.lower()
+        if low in _NON_PLACE_WORDS:
+            return None
+
+        if low in self._forward_geocode_cache:
+            return self._forward_geocode_cache[low]
+
+        # 1. Try Open-Meteo Geocoding API (fast, accurate for towns/cities worldwide)
+        network_answered = False
+        if "," not in cleaned:
+            try:
+                with httpx.Client(timeout=3.0, headers=self._headers) as client:
+                    resp = client.get(
+                        self.geocoding_url,
+                        params={
+                            "name": cleaned,
+                            "count": 3,
+                            "language": "en",
+                            "format": "json",
+                        },
+                    )
+                    if resp.status_code == 200:
+                        network_answered = True
+                        results = resp.json().get("results") or []
+                        if results:
+                            r = next(
+                                (item for item in results if str(item.get("name", "")).lower() == low),
+                                results[0],
+                            )
+                            name = str(r.get("name") or cleaned)
+                            disp = ", ".join(
+                                [str(x) for x in [r.get("name"), r.get("admin1"), r.get("country")] if x]
+                            )
+                            resolved = {
+                                "name": name,
+                                "display_name": disp or name,
+                                "lat": float(r["latitude"]),
+                                "lon": float(r["longitude"]),
+                            }
+                            self._forward_geocode_cache[low] = resolved
+                            return resolved
+            except Exception as e:
+                logger.debug(f"Open-Meteo geocoding failed for '{cleaned}': {e}")
+
+        # 2. Try Nominatim forward search (handles structured queries like "Gachibowli, Hyderabad")
+        try:
+            with httpx.Client(timeout=3.0, headers=self._headers) as client:
+                resp = client.get(
+                    self.nominatim_search_url,
+                    params={
+                        "q": cleaned,
+                        "format": "json",
+                        "limit": 1,
+                        "addressdetails": 1,
+                    },
+                )
+                if resp.status_code == 200:
+                    network_answered = True
+                    items = resp.json() or []
+                    if items:
+                        item = items[0]
+                        addr = item.get("address") or {}
+                        short_name = (
+                            addr.get("city")
+                            or addr.get("town")
+                            or addr.get("village")
+                            or addr.get("suburb")
+                            or addr.get("municipality")
+                            or addr.get("county")
+                            or addr.get("state")
+                            or addr.get("country")
+                            or str(item.get("display_name", cleaned)).split(",")[0].strip()
+                        )
+                        resolved = {
+                            "name": str(short_name),
+                            "display_name": str(item.get("display_name") or short_name),
+                            "lat": float(item["lat"]),
+                            "lon": float(item["lon"]),
+                        }
+                        self._forward_geocode_cache[low] = resolved
+                        return resolved
+        except Exception as e:
+            logger.debug(f"Nominatim geocoding failed for '{cleaned}': {e}")
+
+        # 3. Built-in fallback table (offline / CI test resilience)
+        if low in _BUILTIN_CITIES:
+            b_lat, b_lon, b_name = _BUILTIN_CITIES[low]
+            resolved = {
+                "name": b_name,
+                "display_name": b_name,
+                "lat": b_lat,
+                "lon": b_lon,
+            }
+            self._forward_geocode_cache[low] = resolved
+            return resolved
+
+        if network_answered:
+            self._forward_geocode_cache[low] = None
+        return None
+
+    def resolve_requested_location(self, message: str) -> Optional[Dict[str, Any]]:
+        """
+        Inspect a natural-language user query for an explicitly requested city/place.
+        Returns {'name', 'display_name', 'lat', 'lon'} when found, else None (meaning
+        fall back to user's current GPS coordinates).
+        """
+        if not message or not message.strip():
+            return None
+
+        text = re.sub(r"\s+", " ", message).strip()
+        candidates: List[str] = []
+
+        # Pattern 1: Prepositional place phrases (iterate all matches to skip "chance of rain in Pune")
+        prep_re = re.compile(
+            r"\b(?:in|at|for|of|near|around|across|over|towards|visiting|to)\s+"
+            r"([A-Za-z][A-Za-z0-9\s,\-\.\']{1,45})",
+            re.IGNORECASE,
+        )
+        for m in prep_re.finditer(text):
+            cleaned = self._clean_place_candidate(m.group(1))
+            if self._is_valid_place_candidate(cleaned):
+                candidates.append(cleaned)
+
+        # Pattern 2: Possessive "<Place>'s weather/temperature/forecast"
+        poss_re = re.compile(
+            r"\b([A-Za-z][A-Za-z\-\']*(?:\s+[A-Za-z][A-Za-z\-\']*){0,2})['’]s\s+"
+            r"(?:weather|forecast|temperature|temp|aqi|climate|rain|humidity)\b",
+            re.IGNORECASE,
+        )
+        for m in poss_re.finditer(text):
+            cleaned = self._clean_place_candidate(m.group(1))
+            if self._is_valid_place_candidate(cleaned):
+                candidates.append(cleaned)
+
+        # Pattern 3: "<Place> weather / forecast / temperature / aqi"
+        lead_re = re.compile(
+            r"\b([A-Za-z][A-Za-z\-\']*(?:\s+[A-Za-z][A-Za-z\-\']*){0,2})\s+"
+            r"(?:weather|forecast|temperature|temp|aqi|air\s+quality|climate|humidity|rain\s+forecast)\b",
+            re.IGNORECASE,
+        )
+        for m in lead_re.finditer(text):
+            raw_lead = m.group(1).strip()
+            raw_tokens = raw_lead.split()
+            if not raw_tokens or raw_tokens[-1].lower().strip(" ,.!?:;'\"()-") in _NON_PLACE_WORDS:
+                continue
+            while True:
+                stripped = re.sub(
+                    r"^(?:what\s+is|what's|whats|how\s+is|how's|hows|tell\s+me|give\s+me|show\s+me|"
+                    r"check|get|find|about|is|are|current|live|local|today's|today|tomorrow's|tomorrow|"
+                    r"tonight's|tonight|severe|extreme|latest|detailed|full|hourly|daily|weekly|5-day|the|a|an)\s+",
+                    "",
+                    raw_lead,
+                    flags=re.IGNORECASE,
+                )
+                if stripped == raw_lead:
+                    break
+                raw_lead = stripped
+            cleaned = self._clean_place_candidate(raw_lead)
+            if self._is_valid_place_candidate(cleaned):
+                candidates.append(cleaned)
+
+        # Pattern 4: "How hot/cold/warm/rainy is <Place>?"
+        how_re = re.compile(
+            r"\bhow\s+(?:hot|cold|warm|cool|humid|windy|rainy|sunny|cloudy|bad|good|nice)\s+is\s+"
+            r"(?:it\s+in\s+|the\s+weather\s+in\s+)?([A-Za-z][A-Za-z\s\-\']{1,35})",
+            re.IGNORECASE,
+        )
+        for m in how_re.finditer(text):
+            cleaned = self._clean_place_candidate(m.group(1))
+            if self._is_valid_place_candidate(cleaned):
+                candidates.append(cleaned)
+
+        # Try candidates in order
+        seen = set()
+        for cand in candidates:
+            low = cand.lower()
+            if low in seen:
+                continue
+            seen.add(low)
+            geo = self.geocode_place(cand)
+            if geo is not None:
+                return geo
+
+        # Pattern 5: Direct scan for known Indic script city aliases or explicit known cities
+        for indic_name, canonical in _INDIC_CITY_ALIASES.items():
+            if indic_name in text:
+                geo = self.geocode_place(canonical)
+                if geo is not None:
+                    return geo
+
+        lower_text = text.lower()
+        for city_key in sorted(_BUILTIN_CITIES.keys(), key=len, reverse=True):
+            if re.search(rf"\b{re.escape(city_key)}\b", lower_text):
+                geo = self.geocode_place(city_key)
+                if geo is not None:
+                    return geo
+
+        return None
 
     def _reverse_geocode_city(self, lat: float, lon: float) -> str:
         """Resolve coordinate pair into a human-readable city or district name."""

@@ -192,7 +192,7 @@ class WeatherApiClient {
           Map<String, dynamic>.from(response.data as Map),
         );
         if (res.weatherData != null) {
-          OfflineWeatherCache.instance.saveTelemetry(res.weatherData!, provider: primaryProvider);
+          _cacheChatWeatherData(res.weatherData!);
         }
         return res;
       } catch (_) {
@@ -219,7 +219,7 @@ class WeatherApiClient {
           Map<String, dynamic>.from(response.data as Map),
         );
         if (res.weatherData != null) {
-          OfflineWeatherCache.instance.saveTelemetry(res.weatherData!, provider: primaryProvider);
+          _cacheChatWeatherData(res.weatherData!);
         }
         return res;
       } catch (_) {
@@ -242,6 +242,16 @@ class WeatherApiClient {
       lon: lon,
       language: selectedLang,
     );
+  }
+
+  void _cacheChatWeatherData(Map<String, dynamic> weatherData) {
+    final isRequestedLocation = weatherData['is_requested_location'] == true;
+    final locName = weatherData['location_name']?.toString() ?? '';
+    if (isRequestedLocation && locName.isNotEmpty) {
+      OfflineWeatherCache.instance.saveCityTelemetry(locName, weatherData);
+      return;
+    }
+    OfflineWeatherCache.instance.saveTelemetry(weatherData, provider: primaryProvider);
   }
 
   Future<ChatCompletionResult> _runOfflineEdgeAi(

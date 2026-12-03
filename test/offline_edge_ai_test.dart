@@ -492,5 +492,44 @@ void main() {
       final resFitness = await service.processOfflineQuery('Can I go for outdoor running?');
       expect(resFitness.weatherData, isNull);
     });
+
+    test('Offline mode isolates requested city cache and warns when city is not cached', () async {
+      final service = OfflineEdgeAiService.instance;
+      await OfflineWeatherCache.instance.saveTelemetry({
+        'location_name': 'Secunderabad',
+        'latitude': 17.4399,
+        'longitude': 78.4983,
+        'temperature': 26.0,
+        'condition': 'Clear',
+      });
+
+      // Uncached city -> does NOT falsely serve Secunderabad's card as Tokyo
+      final resTokyo = await service.processOfflineQuery('What is the weather in Tokyo?');
+      expect(resTokyo.weatherData, isNull);
+      expect(resTokyo.text, contains('Tokyo'));
+      expect(resTokyo.text, contains('not cached'));
+
+      // Now cache Tokyo specifically -> serves Tokyo's telemetry without clobbering Secunderabad
+      await OfflineWeatherCache.instance.saveCityTelemetry('Tokyo', {
+        'location_name': 'Tokyo',
+        'latitude': 35.6762,
+        'longitude': 139.6503,
+        'temperature': 14.0,
+        'condition': 'Clear Sky',
+        'rain_chance': 5,
+        'humidity': 50,
+        'wind_speed': 10.0,
+        'aqi': 30,
+      });
+
+      final resTokyoCached = await service.processOfflineQuery('What is the weather in Tokyo?');
+      expect(resTokyoCached.weatherData, isNotNull);
+      expect(resTokyoCached.weatherData!['location_name'], 'Tokyo');
+      expect(resTokyoCached.text, contains('14°C'));
+
+      // Primary local cache remains Secunderabad
+      final primary = await OfflineWeatherCache.instance.getCachedTelemetry();
+      expect(primary!['location_name'], 'Secunderabad');
+    });
   });
 }
