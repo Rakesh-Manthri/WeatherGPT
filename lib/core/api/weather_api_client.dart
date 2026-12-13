@@ -345,11 +345,15 @@ class WeatherApiClient {
     return _getFallbackNews(category: cat, source: src);
   }
 
-  /// Fetches verified disaster alerts signed cryptographically by WeatherGPT Authority
+  /// Returns point alerts only when coverage was confirmed. Callers must
+  /// distinguish incomplete coverage from a successful empty result.
   Future<List<Map<String, dynamic>>> getActiveDisasterAlerts({
     double? lat,
     double? lon,
   }) async {
+    if (lat == null || lon == null || forceOfflineMode) {
+      throw StateError('Alert coverage requires a location and network access.');
+    }
     for (final baseUrl in _candidateUrls) {
       try {
         final isRender = baseUrl.contains('onrender.com');
@@ -358,16 +362,12 @@ class WeatherApiClient {
           timeoutSeconds: isRender ? 5 : 3,
           receiveTimeoutSeconds: 8,
         );
-        final query = <String, dynamic>{};
-        if (lat != null && lon != null) {
-          query['lat'] = lat;
-          query['lon'] = lon;
-        }
+        final query = {'lat': lat, 'lon': lon};
         final res = await dio.get(
           '/alerts/active',
           queryParameters: query,
         );
-        if (res.statusCode == 200 && res.data != null) {
+        if (res.statusCode == 200 && res.data?['status'] == 'checked') {
           final alerts = res.data['alerts'] as List?;
           if (alerts != null) {
             return alerts.map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -377,7 +377,7 @@ class WeatherApiClient {
         // Try next candidate
       }
     }
-    return [];
+    throw StateError('Point alert coverage could not be confirmed.');
   }
 
   List<Map<String, dynamic>> _getFallbackNews({String? category, String? source}) {

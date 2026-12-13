@@ -1,3 +1,4 @@
+import asyncio
 import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -8,6 +9,7 @@ from ..services.spatial_downscaling import spatial_downscaling_engine
 from ..services.panchangam_service import is_panchangam_query, panchangam_service
 from ..services.weathernext_service import weathernext_service
 from ..services.indic_voice_service import indic_voice_service
+from ..services.official_alerts import lookup_alerts
 from ..middleware.guardrails import LLMGuardrails
 
 router = APIRouter()
@@ -116,6 +118,37 @@ async def chat_completions(req: ChatRequest):
         lon = requested_place["lon"]
         location_name_override = requested_place["name"]
         using_requested_location = True
+
+    # Straightforward alert checks can be answered directly from the publisher,
+    # including when the generative service is unavailable.
+    if lang_spec.english_name == "English" and re.fullmatch(
+        r"(?:are there |show (?:me )?|check |what are |list )?(?:any |the )?"
+        r"(?:(?:current|active|local|severe|weather|disaster) )*(?:alerts?|warnings?)"
+        r"(?: (?:in|near|for|around) [\w .,'-]+| here)?[?.!]*",
+        req.message.strip(), re.IGNORECASE,
+    ):
+        explicit = re.search(r"\b(?:in|near|for|around) (.+)", req.message, re.IGNORECASE)
+        unresolved = explicit and not requested_place and explicit[1].lower().strip("?.! ") not in {
+            "me", "here", "my area", "my location", "my current location",
+        }
+        if lat is None or lon is None or unresolved:
+            reply = "Which city or district should I check for alerts?"
+        else:
+            report = await asyncio.to_thread(lookup_alerts, lat, lon, location_name_override)
+            lines = [report["message"]]
+            for alert in report["alerts"]:
+                lines.append(f"- {alert['title']} (expires {alert['expires_at']}) "
+                             f"[Bulletin]({alert['source_url']})")
+            if report.get("source_url"):
+                lines.append(f"[{report['source']}]({report['source_url']}) · Checked {report['checked_at']}")
+            reply = "\n\n".join(lines)
+        return ChatResponse(
+            reply=reply,
+            tts_text=indic_voice_service.sanitize_for_tts(reply, lang_spec),
+            detected_language=lang_spec.english_name,
+            tts_locale=lang_spec.tts_locale,
+            stt_locale=lang_spec.stt_locale,
+        )
 
     if lat is not None and lon is not None:
         try:

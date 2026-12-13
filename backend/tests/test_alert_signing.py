@@ -66,7 +66,7 @@ class TestAlertSigningAndGeofence(unittest.TestCase):
         self.assertEqual(data["curve"], "NIST P-256 (secp256r1)")
 
     def test_risk_cells_endpoint_returns_signed_cells(self):
-        res = self.client.get("/api/alerts/risk-cells")
+        res = self.client.get("/api/alerts/demo/risk-cells")
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertGreaterEqual(data["total_active"], 3)
@@ -77,7 +77,7 @@ class TestAlertSigningAndGeofence(unittest.TestCase):
 
     def test_active_alerts_geofence_calculation(self):
         # Coordinates very close to Visakhapatnam (17.6868, 83.2185)
-        res = self.client.get("/api/alerts/active?lat=17.7000&lon=83.2200")
+        res = self.client.get("/api/alerts/demo/active?lat=17.7000&lon=83.2200")
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertGreater(data["count"], 0)

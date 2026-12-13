@@ -276,11 +276,23 @@ class OfflineEdgeAiService {
       }
       final activeLang = resolvedLang ?? LocaleService.currentLanguage;
 
+      final intent = _extractIntent(userQuery);
+      final asksForAlerts = RegExp(r'\b(alerts?|warnings?)\b', caseSensitive: false).hasMatch(userQuery);
+      const unavailable = 'Offline. Current official alerts could not be checked.';
+      if (asksForAlerts && intent != 'emergency') {
+        return EdgeInferenceResult(
+          text: unavailable,
+          ttsText: unavailable,
+          detectedLanguage: 'English',
+          isGroundedOnCache: false,
+          cacheAge: 'Unavailable',
+        );
+      }
+
       var cachedTelemetry = await OfflineWeatherCache.instance.getCachedTelemetry();
       var cacheAge = await OfflineWeatherCache.instance.getCacheAgeString();
 
-      // Extract query intent and any explicitly requested place name
-      final intent = _extractIntent(userQuery);
+      // Extract any explicitly requested place name
       final requestedCity = _extractRequestedCity(userQuery);
 
       bool cityMissingFromOfflineCache = false;
@@ -325,7 +337,7 @@ class OfflineEdgeAiService {
       final reply = cachedTelemetry != null && !cityMissingFromOfflineCache &&
               !{'greeting', 'gratitude', 'smalltalk', 'capabilities', 'emergency'}.contains(intent)
           ? '${forecastLabel(cachedTelemetry)}\n\n$body'
-          : body;
+          : asksForAlerts ? '$body\n\n$unavailable' : body;
       final cleanTts = SpeechSanitizer.cleanForSpeech(reply, language: activeLang);
 
       // Only display the weather card bubble when the query explicitly asks for
@@ -678,6 +690,15 @@ class OfflineEdgeAiService {
     required AppLanguage lang,
   }) {
     if (cache == null || cache.isEmpty) {
+      if (intent == 'emergency') {
+        final number = EmergencyContacts.defaultHelplines.first.number;
+        return switch (lang.code) {
+          'hi' => 'भारत में आपातकालीन सहायता के लिए $number डायल करें।',
+          'te' => 'భారతదేశంలో అత్యవసర సహాయం కోసం $number కు కాల్ చేయండి.',
+          'mr' => 'भारतात आपत्कालीन मदतीसाठी $number वर संपर्क साधा.',
+          _ => 'For emergency help in India, call $number. Elsewhere, use your local emergency number.',
+        };
+      }
       return _generateNoCacheFallback(lang);
     }
 

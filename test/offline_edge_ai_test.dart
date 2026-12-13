@@ -74,6 +74,15 @@ void main() {
   group('OfflineEdgeAiService Inference & Grounding Tests', () {
     final edgeService = OfflineEdgeAiService.instance;
 
+    test('offline alerts disclose missing coverage and preserve emergency help', () async {
+      final check = await edgeService.processOfflineQuery('Check local weather alerts', language: 'English');
+      expect(check.text, contains('could not be checked'));
+      expect(check.isGroundedOnCache, isFalse);
+      final urgent = await edgeService.processOfflineQuery('Flood warning, help me', language: 'English');
+      expect(urgent.text, contains('112'));
+      expect(urgent.text, contains('could not be checked'));
+    });
+
     test('initializes and detects on-device model weights from edge_ai/models', () async {
       await edgeService.init();
       expect(edgeService.isModelReady, isTrue);

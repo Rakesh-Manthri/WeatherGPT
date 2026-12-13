@@ -1,4 +1,6 @@
 from collections import OrderedDict
+import json
+from .official_alerts import lookup_alerts
 from google import genai
 from google.genai import types
 from .weather_service import weather_service
@@ -71,7 +73,12 @@ def get_weather_forecast(location: str) -> str:
 
 def get_weather_alerts(location: str) -> str:
     """Checks for severe weather warnings or alerts for a location."""
-    return f"No active severe weather alerts for {location}."
+    resolved = _resolve_location_with_name(location)
+    if resolved is None:
+        return "Location unresolved. Ask for the city and country or coordinates before checking alerts."
+    lat, lon, name = resolved
+    result = lookup_alerts(lat, lon)
+    return json.dumps({**result, "location_name": name}, ensure_ascii=False)
 
 def get_weathernext_forecast(location: str) -> str:
     """
@@ -183,6 +190,7 @@ class WeatherAIAgent:
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
                     "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation) "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
+                    "Always call get_weather_alerts for active warnings. Quote the issuing authority, location, coverage status and link. A bulletin index match is not a confirmed active warning. Never infer an all-clear from unavailable or partial coverage. "
                     "Always state the source and data status for weather values, including simulation, estimates and cached data. Never present demo or estimated values as observations. "
                     "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "
                     "When [Weather data for user's current GPS location ...] is present without a [Requested Target Location], "

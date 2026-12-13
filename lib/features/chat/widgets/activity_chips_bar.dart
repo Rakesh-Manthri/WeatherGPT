@@ -20,6 +20,11 @@ class ActivityChipsBar extends StatelessWidget {
       'prompt': 'What is the outdoor running and workout suitability rating right now?',
     },
     {
+      'icon': '⚠️',
+      'label': 'Local alerts',
+      'prompt': 'Check local weather alerts',
+    },
+    {
       'icon': '🧥',
       'label': 'What to wear?',
       'prompt': 'What should I wear today based on current and evening weather?',

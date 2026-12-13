@@ -2,6 +2,7 @@
 WeatherGPT — Phase 4: Disaster Alerts & Geofenced Microclimate Endpoints
 """
 
+from ..services.official_alerts import lookup_alerts
 import math
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Query, HTTPException
@@ -93,7 +94,7 @@ async def get_alert_authority_public_key():
     }
 
 
-@router.get("/risk-cells")
+@router.get("/demo/risk-cells")
 async def get_geofenced_risk_cells():
     """Return active microclimate hazard cells for background geofence tracking on mobile."""
     cells = []
@@ -111,11 +112,23 @@ async def get_geofenced_risk_cells():
             safety_instructions=seed["safety_instructions"],
         )
         cells.append(signed)
-    return {"risk_cells": cells, "total_active": len(cells)}
+    return {"status": "simulated", "risk_cells": cells, "total_active": len(cells)}
 
 
 @router.get("/active")
-async def get_active_alerts(
+def get_active_alerts(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+    result = lookup_alerts(lat, lon)
+    return {**result, "count": len(result["alerts"])}
+
+
+@router.get("/risk-cells")
+def get_risk_cells():
+    return {"status": "unavailable", "risk_cells": [], "total_active": 0,
+            "message": "Production geofence coverage is unavailable."}
+
+
+@router.get("/demo/active")
+async def get_demo_alerts(
     lat: Optional[float] = Query(None, description="User latitude"),
     lon: Optional[float] = Query(None, description="User longitude"),
     max_distance_km: float = Query(250.0, description="Search radius in km"),
@@ -154,7 +167,7 @@ async def get_active_alerts(
     # Sort alerts by severity (CRITICAL first, then WARNING, ADVISORY)
     severity_order = {"CRITICAL": 0, "WARNING": 1, "ADVISORY": 2}
     alerts.sort(key=lambda a: severity_order.get(a["severity"], 99))
-    return {"alerts": alerts, "count": len(alerts)}
+    return {"status": "simulated", "alerts": alerts, "count": len(alerts)}
 
 
 @router.post("/verify")
