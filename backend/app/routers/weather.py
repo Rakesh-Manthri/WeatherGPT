@@ -16,7 +16,11 @@ async def get_current_weather(
     data = weather_service.get_structured_weather_data(lat, lon, provider=provider)
     return {
         "location": {"lat": lat, "lon": lon},
-        "data_source": data.get("data_source", "WeatherNext 3"),
+        "data_source": data.get("data_source"),
+        "data_status": data.get("data_status"),
+        "retrieved_at": data.get("retrieved_at"),
+        "valid_at": data.get("valid_at"),
+        "timezone": data.get("timezone"),
         "is_weathernext_primary": data.get("is_weathernext_primary", False),
         "temperature_c": data["temperature"],
         "apparent_temperature_c": data["apparent_temperature"],
@@ -50,7 +54,9 @@ async def downscale_point_weather(
         data = weather_service.get_structured_weather_data(lat, lon)
         return {
             "location": {"lat": lat, "lon": lon},
-            "mode": "live_telemetry",
+            "mode": data["data_status"],
+            "data_source": data["data_source"],
+            "retrieved_at": data["retrieved_at"],
             "temperature_c": data["temperature"],
             "raw_temperature_c": data.get("raw_temperature", data["temperature"]),
             "wind_kph": data["wind_speed"],
@@ -90,6 +96,8 @@ async def get_forecast(
     return {
         "location": {"lat": lat, "lon": lon},
         "current": data,
+        "hourly_status": data.get("hourly_status", "unknown"),
+        "hourly_source": data.get("data_source"),
         "hourly": data["hourly"],
         "forecast": daily_forecast,
         "weathernext_forecast": data.get("weathernext_forecast"),

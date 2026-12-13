@@ -276,7 +276,7 @@ class _AqiHeatmapLayerState extends State<AqiHeatmapLayer> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Air Quality Heatmap (US AQI)',
+            'Estimated Air Quality Heatmap',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,

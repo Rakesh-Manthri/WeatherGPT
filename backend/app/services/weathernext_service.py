@@ -172,9 +172,9 @@ class WeatherNextService:
         init_name = init_path.split("/")[-2]
 
         return {
-            "source": "WeatherNext 3 (Google DeepMind / 64-Member Ensemble)",
-            "status": "live",
-            "mode": "ensemble_operational",
+            "source": "WeatherGPT simulation (WeatherNext 3 demo)",
+            "status": "simulated",
+            "mode": "simulation",
             "forecast_init": init_name,
             "grid_resolution_deg": 0.1,
             "temperature_2m_c": mean_temp,
@@ -292,7 +292,7 @@ class WeatherNextService:
                 "precipitation_1hr_mm": round(precip_m * 1000, 2),
                 "total_cloud_cover_fraction": round(cloud_total, 2),
                 "mean_sea_level_pressure_hpa": round(pressure_pa / 100, 1),
-                "ensemble_members": 64,
+                "ensemble_members": int(subset.sizes["sample"]),
                 "temperature_ensemble_spread_c": round(temp_spread, 2),
             }
 
@@ -318,7 +318,7 @@ class WeatherNextService:
         Returns None if WeatherNext 3 is not currently live (allowing graceful fallback to Open-Meteo).
         """
         forecast = self.get_forecast(lat, lon)
-        if forecast.get("status") != "live":
+        if forecast.get("status") not in {"live", "simulated"}:
             return None
 
         temp = float(forecast["temperature_2m_c"])
@@ -362,7 +362,10 @@ class WeatherNextService:
             "location_name": location_name or "Local Area",
             "latitude": lat,
             "longitude": lon,
-            "data_source": "WeatherNext 3 (Google DeepMind 64-member Ensemble, 0.1° Res)",
+            "data_source": forecast["source"],
+            "data_status": "simulated" if forecast["status"] == "simulated" else "forecast",
+            "hourly_status": "estimated",
+            "retrieved_at": now_utc.isoformat(),
             "is_weathernext_primary": True,
             "temperature": temp,
             "apparent_temperature": apparent,
@@ -379,8 +382,8 @@ class WeatherNextService:
             "temp_max": round(temp + 3.8),
             "temp_min": round(temp - 3.8),
             "rain_chance": rain_chance,
-            "aqi": 55,
-            "ensemble_members": 64,
+            "aqi": None,
+            "ensemble_members": forecast["ensemble_members"],
             "ensemble_spread_c": spread,
             "hourly": hourly_list,
             "weathernext_forecast": forecast,
@@ -397,6 +400,8 @@ class WeatherNextService:
         """
         data = self.get_forecast(lat, lon)
 
+        if data.get("status") == "simulated":
+            return "WeatherNext 3 demo simulation. Operational ensemble data is unavailable in this mode."
         if data.get("status") == "live":
             spread_note = (
                 f" (Ensemble spread ±{data['temperature_ensemble_spread_c']}°C — "
@@ -405,7 +410,7 @@ class WeatherNextService:
             )
             return (
                 f"WeatherNext 3 Primary Ensemble Forecast [Google DeepMind, 0.1° res, "
-                f"64-member ensemble, init: {data.get('forecast_init', 'operational')}]: "
+                f"{data['ensemble_members']}-member ensemble, init: {data.get('forecast_init', 'operational')}]: "
                 f"Temperature: {data['temperature_2m_c']}°C{spread_note}, "
                 f"Dew Point: {data['dewpoint_2m_c']}°C, "
                 f"Wind Speed: {data['wind_speed_kmh']} km/h, "
@@ -416,7 +421,7 @@ class WeatherNextService:
 
         return (
             "WeatherNext 3 ensemble forecast telemetry is currently in standby mode. "
-            "Secondary provider Open-Meteo and Earth Engine data sources are active."
+            "Live WeatherNext data is unavailable for this request."
         )
 
     # ------------------------------------------------------------------
@@ -453,7 +458,7 @@ class WeatherNextService:
 
         if mode == "simulation":
             result["status"] = "SIMULATION_MODE_ACTIVE"
-            result["message"] = "WeatherNext 3 64-member physical ensemble is active as Primary Tier 1 provider."
+            result["message"] = "Demo simulation is enabled. Values are generated locally."
             return result
 
         # Check live GCS access

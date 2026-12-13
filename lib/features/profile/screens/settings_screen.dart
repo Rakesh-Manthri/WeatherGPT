@@ -188,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '64-member physical ensemble • 0.1° (~10km) global NWP • Probabilistic spread & fallback',
+                                    'Uses the configured WeatherNext feed or demo mode. Each result shows its source.',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: Colors.grey.shade600,
@@ -712,7 +712,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? 'WeatherNext 3 (Google DeepMind)'
                       : 'Open-Meteo (Global NWP)',
                   subtitle: _selectedProvider == 'weathernext'
-                      ? 'Primary NWP: 64-member ensemble • 0.1° resolution'
+                      ? 'WeatherNext feed or labeled simulation, depending on backend configuration'
                       : 'Primary NWP: Global multi-model NWP telemetry',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

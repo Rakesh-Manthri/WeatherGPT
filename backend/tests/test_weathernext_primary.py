@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from backend.app.services.weathernext_service import WeatherNextService
 from backend.app.services.weather_service import WeatherService
 from backend.app.services.ai_service import get_weathernext_forecast
@@ -37,7 +38,7 @@ class TestWeatherNextPrimaryImplementation(unittest.TestCase):
 
     def test_simulated_ensemble_specifications(self):
         sim = self.wn_service._compute_simulated_ensemble(17.3850, 78.4867)
-        self.assertEqual(sim["status"], "live")
+        self.assertEqual(sim["status"], "simulated")
         self.assertEqual(sim["ensemble_members"], 64)
         self.assertEqual(sim["grid_resolution_deg"], 0.1)
         self.assertGreater(sim["temperature_ensemble_spread_c"], 0.0)
@@ -51,6 +52,8 @@ class TestWeatherNextPrimaryImplementation(unittest.TestCase):
             settings.WEATHERNEXT_MODE = "simulation"
             payload = self.wn_service.get_primary_weather_payload(17.3850, 78.4867, "Hyderabad")
             self.assertIsNotNone(payload)
+            self.assertEqual(payload["data_status"], "simulated")
+            self.assertEqual(payload["hourly_status"], "estimated")
             self.assertTrue(payload["is_weathernext_primary"])
             self.assertIn("WeatherNext 3", payload["data_source"])
             self.assertEqual(payload["ensemble_members"], 64)
@@ -82,7 +85,8 @@ class TestWeatherNextPrimaryImplementation(unittest.TestCase):
         self.assertIn("status", diag)
 
     def test_aqi_grid_generation(self):
-        grid_data = self.weather_service.get_aqi_grid(17.3850, 78.4867, radius_km=25.0)
+        with patch.object(self.weather_service, "get_structured_weather_data", return_value={"aqi": 72}):
+            grid_data = self.weather_service.get_aqi_grid(17.3850, 78.4867, radius_km=25.0)
         self.assertIn("center", grid_data)
         self.assertIn("stations", grid_data)
         self.assertIn("legend", grid_data)
@@ -93,6 +97,12 @@ class TestWeatherNextPrimaryImplementation(unittest.TestCase):
         self.assertIn("category", center)
         self.assertIn("color", center)
         self.assertIn("pm25", center)
+
+    def test_missing_aqi_does_not_generate_a_grid(self):
+        with patch.object(self.weather_service, "get_structured_weather_data", return_value={"aqi": None}):
+            grid = self.weather_service.get_aqi_grid(17.3850, 78.4867)
+        self.assertEqual(grid["data_status"], "unavailable")
+        self.assertEqual(grid["stations"], [])
 
 
 if __name__ == "__main__":

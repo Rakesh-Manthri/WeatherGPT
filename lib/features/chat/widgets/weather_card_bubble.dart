@@ -1,3 +1,4 @@
+import '../../../core/api/forecast_label.dart';
 import 'package:flutter/material.dart';
 import 'weather_map_bubble.dart';
 import '../services/weather_share_service.dart';
@@ -83,7 +84,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
     final humidity = (data['humidity'] ?? 60).toString();
     final code = (data['weather_code'] as num?)?.toInt() ?? 1;
     final isDay = (data['is_day'] as bool?) ?? true;
-    final aqi = (data['aqi'] as num?)?.toInt() ?? 65;
+    final aqi = (data['aqi'] as num?)?.toInt();
     final lat = (data['latitude'] as num?)?.toDouble() ?? 28.6139;
     final lon = (data['longitude'] as num?)?.toDouble() ?? 77.2090;
 
@@ -178,6 +179,11 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
         ),
 
           const Divider(height: 1, color: Color(0xFFF2F2F2)),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+            child: Text(forecastLabel(data), style: Theme.of(context).textTheme.bodySmall),
+          ),
 
           // Hero Temp & Condition Row
           Padding(
@@ -342,7 +348,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                 children: [
                   _buildStatItem(Icons.water_drop_outlined, '$humidity%', 'Humidity'),
                   _buildStatItem(Icons.thermostat_rounded, '$tempMax° / $tempMin°', 'High / Low'),
-                  _buildAqiStatItem(aqi),
+                  if (aqi != null) _buildAqiStatItem(aqi) else _buildStatItem(Icons.air, '—', 'AQI'),
                 ],
               ),
             ),
@@ -383,7 +389,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                         size: 16,
                       ),
                       label: Text(
-                        _showInlineMap ? 'Hide Radar Map' : 'Live Radar & Wind Map',
+                        _showInlineMap ? 'Hide Radar Map' : 'Illustrated Radar & Wind Map',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,

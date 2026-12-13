@@ -505,6 +505,9 @@ class WeatherService:
             "rain_chance": 5,
             "aqi": 58,
             "is_simulated_fallback": True,
+            "data_status": "estimated",
+            "hourly_status": "estimated",
+            "retrieved_at": now_utc.isoformat(),
             "hourly": [
                 {"time": "Now", "temp": round(temp), "rain_chance": 0, "weather_code": w_code, "wind_speed": 10},
                 {"time": "06:00", "temp": round(lat_base - 4.0), "rain_chance": 0, "weather_code": 0, "wind_speed": 8},
@@ -615,7 +618,9 @@ class WeatherService:
                     codes = hourly.get("weather_code") or []
                     winds = hourly.get("wind_speed_10m") or []
 
-                    current_hour_iso = datetime.now().strftime("%Y-%m-%dT%H:00")
+                    if not current.get("time") or current.get("temperature_2m") is None:
+                        raise ValueError("Missing Open-Meteo current forecast")
+                    current_hour_iso = current["time"][:13]
                     start_idx = 0
                     for i, t in enumerate(times):
                         if t >= current_hour_iso:
@@ -641,7 +646,12 @@ class WeatherService:
                         "latitude": lat,
                         "longitude": lon,
                         "model_elevation_m": data.get("elevation"),
-                        "data_source": "Open-Meteo (Secondary Fallback)",
+                        "data_source": "Open-Meteo",
+                        "data_status": "forecast",
+                        "hourly_status": "forecast",
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                        "valid_at": current.get("time"),
+                        "timezone": data.get("timezone"),
                         "is_weathernext_primary": False,
                         "temperature": round(float(current.get("temperature_2m", 25.0)), 1),
                         "apparent_temperature": round(float(current.get("apparent_temperature", 26.0)), 1),
@@ -659,7 +669,7 @@ class WeatherService:
                         "temp_min": temp_min,
                         "rain_chance": rain_chance,
                         "hourly": hourly_list,
-                        "weathernext_forecast": weathernext_service.get_forecast(lat, lon),
+                        "weathernext_forecast": None,
                     }
                 except Exception as parse_err:
                     logger.error(f"Error parsing live Open-Meteo payload: {parse_err}")
@@ -673,14 +683,14 @@ class WeatherService:
 
         # 5. Complement with AQI if not already present
         if "aqi" not in payload or payload["aqi"] is None:
-            aqi = 55
+            aqi = None
             try:
                 with httpx.Client(timeout=3.0, headers=self._headers) as client:
                     aqi_resp = client.get(self.aqi_url, params={
                         "latitude": lat, "longitude": lon, "current": ["us_aqi"], "timezone": "auto"
                     })
                     if aqi_resp.status_code == 200:
-                        aqi = aqi_resp.json().get("current", {}).get("us_aqi", 55)
+                        aqi = aqi_resp.json().get("current", {}).get("us_aqi")
             except Exception:
                 pass
             payload["aqi"] = aqi
@@ -707,7 +717,7 @@ class WeatherService:
         """Fetch current conditions string for AI agent function calling."""
         data = self.get_structured_weather_data(lat, lon)
         base = (
-            f"Weather Data (1km Downscaled): {data['temperature']}°C "
+            f"{data['data_source']} ({data['data_status']}, retrieved {data['retrieved_at']}): {data['temperature']}°C "
             f"(Feels like {data['apparent_temperature']}°C), "
             f"{data['condition']}, High: {data['temp_max']}°C, Low: {data['temp_min']}°C, "
             f"Humidity {data['humidity']}%, Wind {data['wind_speed']} km/h, Rain chance {data['rain_chance']}%, "
@@ -752,6 +762,8 @@ class WeatherService:
                 code = int(codes[i]) if i < len(codes) and codes[i] is not None else 1
                 results.append({
                     "date": d_str,
+                    "data_source": "Open-Meteo",
+                    "data_status": "forecast",
                     "weather_code": code,
                     "condition": self._map_wmo_code(code),
                     "temp_max": round(float(t_max[i]), 1) if i < len(t_max) and t_max[i] is not None else 29.0,
@@ -769,6 +781,8 @@ class WeatherService:
         return [
             {
                 "date": (today + timedelta(days=i)).isoformat(),
+                "data_source": "Climatological baseline",
+                "data_status": "estimated",
                 "weather_code": 1,
                 "condition": "Partly Cloudy",
                 "temp_max": round(lat_base + 4.5, 1),
@@ -786,7 +800,9 @@ class WeatherService:
         the bounding perimeter with realistic urban/vegetation/corridor variances.
         """
         base_weather = self.get_structured_weather_data(lat, lon)
-        center_aqi = base_weather.get("aqi", 65)
+        center_aqi = base_weather.get("aqi")
+        if center_aqi is None:
+            return {"data_status": "unavailable", "stations_count": 0, "stations": [], "legend": []}
 
         # Offsets in degrees (~1km ≈ 0.009 degrees)
         step_deg = (radius_km / 111.0) / max(1, (grid_points // 2))
@@ -864,6 +880,7 @@ class WeatherService:
         return {
             "center": {"lat": lat, "lon": lon},
             "radius_km": radius_km,
+            "data_status": "estimated",
             "regional_aqi": center_aqi,
             "stations_count": len(points),
             "stations": points,

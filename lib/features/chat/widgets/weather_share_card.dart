@@ -1,3 +1,4 @@
+import '../../../core/api/forecast_label.dart';
 import 'package:flutter/material.dart';
 
 class WeatherShareCard extends StatelessWidget {
@@ -40,9 +41,8 @@ class WeatherShareCard extends StatelessWidget {
     final hum = (weatherData['humidity'] as num?)?.toInt() ?? 60;
     final wind = (weatherData['wind_speed'] as num?)?.round() ?? 12;
     final rain = (weatherData['rain_chance'] as num?)?.toInt() ?? 10;
-    final aqi = (weatherData['aqi'] as num?)?.toInt() ?? 65;
-    final aqiColor = _getAqiColor(aqi);
-    final aqiCategory = _getAqiCategory(aqi);
+    final aqi = (weatherData['aqi'] as num?)?.toInt();
+
 
     final now = DateTime.now();
     final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
@@ -240,7 +240,7 @@ class WeatherShareCard extends StatelessWidget {
                 child: _buildMetric(Icons.umbrella_rounded, const Color(0xFF818CF8), '$rain%', 'Rain Chance'),
               ),
               Expanded(
-                child: _buildAqiMetric(aqi, aqiCategory, aqiColor),
+                child: aqi == null ? _buildMetric(Icons.air, Colors.white70, '—', 'AQI') : _buildAqiMetric(aqi, _getAqiCategory(aqi), _getAqiColor(aqi)),
               ),
             ],
           ),
@@ -261,7 +261,7 @@ class WeatherShareCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'GIS Radar Active • 1km Downscaled Physics Model',
+                    forecastLabel(weatherData),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
@@ -278,7 +278,7 @@ class WeatherShareCard extends StatelessWidget {
           // 6. Footer
           Center(
             child: Text(
-              'Generated with On-Device AI • weathergpt.local',
+              'WeatherGPT weather report',
               style: TextStyle(
                 fontSize: 9,
                 color: Colors.white.withValues(alpha: 0.45),

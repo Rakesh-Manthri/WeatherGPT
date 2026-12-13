@@ -1,3 +1,4 @@
+import '../../../core/api/forecast_label.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -413,6 +414,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
     final panchangam = weather['panchangam_fusion'] as Map<String, dynamic>?;
 
     final subtitleParts = <String>[
+      forecastLabel(weather),
       if (loc.isNotEmpty) loc,
       if (downscale != null && downscale['microclimate_zone'] != null)
         '1km ${downscale['microclimate_zone']}'

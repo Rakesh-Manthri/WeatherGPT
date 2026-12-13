@@ -77,7 +77,7 @@ class RadarAnimationControls extends StatelessWidget {
                     Row(
                       children: [
                         const Text(
-                          'Rainfall Radar Sweep',
+                          'Illustrated radar',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,

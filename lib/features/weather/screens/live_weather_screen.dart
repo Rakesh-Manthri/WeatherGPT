@@ -1,3 +1,4 @@
+import '../../../core/api/forecast_label.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
@@ -24,13 +25,13 @@ class LiveWeatherData {
   final String sunset;
   final double tempMax;
   final double tempMin;
-  final int aqi;
-  final double pm25;
-  final double pm10;
-  final double no2;
-  final double so2;
-  final double co;
-  final double o3;
+  final int? aqi;
+  final double? pm25;
+  final double? pm10;
+  final double? no2;
+  final double? so2;
+  final double? co;
+  final double? o3;
   final List<HourlyWeatherItem> hourly;
   final List<DailyWeatherItem> daily;
   final DateTime updatedAt;
@@ -173,6 +174,8 @@ class LiveWeatherData {
   }
 
   String get aqiStatus {
+    final aqi = this.aqi;
+    if (aqi == null) return 'Unavailable';
     if (aqi <= 50) return 'Good';
     if (aqi <= 100) return 'Moderate';
     if (aqi <= 150) return 'Unhealthy for Sensitive';
@@ -182,6 +185,8 @@ class LiveWeatherData {
   }
 
   Color get aqiColor {
+    final aqi = this.aqi;
+    if (aqi == null) return Colors.grey;
     if (aqi <= 50) return const Color(0xFF34A853);
     if (aqi <= 100) return const Color(0xFFFBBC04);
     if (aqi <= 150) return const Color(0xFFFA7B17);
@@ -317,7 +322,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
   LiveWeatherData? _weatherData;
   bool _is5DayExpanded = false;
   bool? _overrideDayMode;
-  bool _isLoadedFromCache = false;
+  String _sourceLabel = 'Forecast source unverified';
 
   late double _currentLat;
   late double _currentLon;
@@ -377,10 +382,6 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
           _currentLon = cachedLon;
           _currentLocationName = cachedLoc;
           _parseFromExternalMap(cached);
-          setState(() {
-            _isLoadedFromCache = true;
-            _isLoading = false;
-          });
         }
       }
     } catch (e) {
@@ -528,7 +529,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
       final wCode = (data['weather_code'] as num?)?.toInt() ?? 0;
       final tMax = (data['temp_max'] as num?)?.toDouble() ?? (isDay ? 20.0 : 28.0);
       final tMin = (data['temp_min'] as num?)?.toDouble() ?? (isDay ? 8.0 : 14.0);
-      final aqiVal = (data['aqi'] as num?)?.toInt() ?? (isDay ? 26 : 106);
+      final aqiVal = (data['aqi'] as num?)?.toInt();
       final spread = (data['ensemble_spread_c'] as num?)?.toDouble();
       final rainCh = (data['rain_chance'] as num?)?.toInt() ?? 0;
       final isWn = data['is_weathernext_primary'] == true;
@@ -553,23 +554,17 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         }
       }
 
-      final List<DailyWeatherItem> dailyItems = isDay
-          ? [
-              DailyWeatherItem(dayName: 'Thu', weatherCode: 0, maxTemp: tMax, minTemp: tMin, conditionName: 'Clear'),
-              DailyWeatherItem(dayName: 'Fri', weatherCode: 0, maxTemp: 20.0, minTemp: 12.0, conditionName: 'Clear'),
-              DailyWeatherItem(dayName: 'Sat', weatherCode: 95, maxTemp: 18.0, minTemp: 3.0, conditionName: 'Thunderstorm'),
-              DailyWeatherItem(dayName: 'Sun', weatherCode: 1, maxTemp: 19.0, minTemp: 6.0, conditionName: 'Mainly Clear'),
-              DailyWeatherItem(dayName: 'Mon', weatherCode: 0, maxTemp: 21.0, minTemp: 8.0, conditionName: 'Clear'),
-            ]
-          : [
-              DailyWeatherItem(dayName: 'Today', weatherCode: 0, maxTemp: tMax, minTemp: tMin, conditionName: 'Clear'),
-              DailyWeatherItem(dayName: 'Tomorrow', weatherCode: 2, maxTemp: tMax + 2, minTemp: tMin + 1, conditionName: 'Cloudy'),
-              DailyWeatherItem(dayName: 'Sat', weatherCode: 0, maxTemp: tMax + 2, minTemp: tMin + 3, conditionName: 'Clear'),
-              DailyWeatherItem(dayName: 'Sun', weatherCode: 1, maxTemp: tMax + 1, minTemp: tMin + 2, conditionName: 'Mainly Clear'),
-              DailyWeatherItem(dayName: 'Mon', weatherCode: 0, maxTemp: tMax, minTemp: tMin + 1, conditionName: 'Clear'),
-            ];
+      final dailyItems = <DailyWeatherItem>[
+        for (final d in (data['daily'] as List? ?? const []).whereType<Map>())
+          if (d['temp_max'] is num && d['temp_min'] is num && d['weather_code'] is num)
+            DailyWeatherItem(dayName: (d['day'] ?? d['date']).toString(),
+              weatherCode: (d['weather_code'] as num).toInt(),
+              maxTemp: (d['temp_max'] as num).toDouble(), minTemp: (d['temp_min'] as num).toDouble(),
+              conditionName: d['condition']?.toString() ?? ''),
+      ];
 
       setState(() {
+        _sourceLabel = forecastLabel(data);
         _currentLat = (data['latitude'] as num?)?.toDouble() ?? _currentLat;
         _currentLon = (data['longitude'] as num?)?.toDouble() ?? _currentLon;
         _currentLocationName = data['location_name']?.toString() ?? _currentLocationName;
@@ -588,18 +583,18 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
           uvIndex: uv,
           weatherCode: wCode,
           isDay: isDay,
-          sunrise: isDay ? '07:09' : '06:23',
-          sunset: isDay ? '17:04' : '17:40',
+          sunrise: data['sunrise']?.toString() ?? '—',
+          sunset: data['sunset']?.toString() ?? '—',
           tempMax: tMax,
           tempMin: tMin,
           aqi: aqiVal,
-          pm25: isDay ? 12.0 : 38.0,
-          pm10: isDay ? 24.0 : 72.0,
-          no2: 18.0,
-          so2: 6.0,
-          co: 340.0,
-          o3: 28.0,
-          hourly: hourlyItems.isNotEmpty ? hourlyItems : _generateFallbackHourly(temp, isDay),
+          pm25: (data['pm2_5'] as num?)?.toDouble(),
+          pm10: (data['pm10'] as num?)?.toDouble(),
+          no2: (data['nitrogen_dioxide'] as num?)?.toDouble(),
+          so2: (data['sulphur_dioxide'] as num?)?.toDouble(),
+          co: (data['carbon_monoxide'] as num?)?.toDouble(),
+          o3: (data['ozone'] as num?)?.toDouble(),
+          hourly: hourlyItems,
           daily: dailyItems,
           updatedAt: DateTime.now(),
           ensembleSpread: spread,
@@ -611,34 +606,6 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
     } catch (e) {
       _resolveCurrentLocation();
     }
-  }
-
-  List<HourlyWeatherItem> _generateFallbackHourly(double baseTemp, bool isDay) {
-    if (isDay) {
-      return [
-        HourlyWeatherItem(time: 'Now', temp: baseTemp, weatherCode: 0, humidity: 72, windSpeed: 9.8, isDay: true),
-        HourlyWeatherItem(time: '13:00', temp: baseTemp + 1, weatherCode: 0, humidity: 68, windSpeed: 16.7, isDay: true),
-        HourlyWeatherItem(time: '14:00', temp: baseTemp + 2, weatherCode: 0, humidity: 65, windSpeed: 16.7, isDay: true),
-        HourlyWeatherItem(time: '15:00', temp: baseTemp + 1, weatherCode: 0, humidity: 64, windSpeed: 16.7, isDay: true),
-        HourlyWeatherItem(time: '16:00', temp: baseTemp, weatherCode: 0, humidity: 66, windSpeed: 14.8, isDay: true),
-        HourlyWeatherItem(time: '17:00', temp: baseTemp - 2, weatherCode: 0, humidity: 70, windSpeed: 13.0, isDay: true),
-        HourlyWeatherItem(time: '17:04', temp: baseTemp - 3, weatherCode: 0, humidity: 72, windSpeed: 13.0, isDay: false, customLabel: 'Sunset'),
-        HourlyWeatherItem(time: '18:00', temp: baseTemp - 4, weatherCode: 0, humidity: 75, windSpeed: 12.0, isDay: false),
-        HourlyWeatherItem(time: '19:00', temp: baseTemp - 5, weatherCode: 0, humidity: 78, windSpeed: 10.5, isDay: false),
-      ];
-    }
-    return [
-      HourlyWeatherItem(time: 'Now', temp: baseTemp, weatherCode: 0, humidity: 44, windSpeed: 14.9, isDay: false),
-      HourlyWeatherItem(time: '22:00', temp: baseTemp - 1, weatherCode: 0, humidity: 46, windSpeed: 13.0, isDay: false),
-      HourlyWeatherItem(time: '23:00', temp: baseTemp - 2, weatherCode: 0, humidity: 50, windSpeed: 11.1, isDay: false),
-      HourlyWeatherItem(time: '20/11', temp: baseTemp - 3, weatherCode: 0, humidity: 54, windSpeed: 11.1, isDay: false),
-      HourlyWeatherItem(time: '01:00', temp: baseTemp - 4, weatherCode: 0, humidity: 58, windSpeed: 9.5, isDay: false),
-      HourlyWeatherItem(time: '02:00', temp: baseTemp - 5, weatherCode: 0, humidity: 62, windSpeed: 8.5, isDay: false),
-      HourlyWeatherItem(time: '06:00', temp: baseTemp - 6, weatherCode: 0, humidity: 68, windSpeed: 7.2, isDay: false),
-      HourlyWeatherItem(time: '09:00', temp: baseTemp - 1, weatherCode: 0, humidity: 50, windSpeed: 10.5, isDay: true),
-      HourlyWeatherItem(time: '12:00', temp: baseTemp + 5, weatherCode: 1, humidity: 38, windSpeed: 14.0, isDay: true),
-      HourlyWeatherItem(time: '15:00', temp: baseTemp + 7, weatherCode: 0, humidity: 32, windSpeed: 16.5, isDay: true),
-    ];
   }
 
   Future<void> _fetchLiveWeather({double? lat, double? lon, String? name}) async {
@@ -733,7 +700,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         final List hums = wHourly['relative_humidity_2m'] ?? [];
         final List winds = wHourly['wind_speed_10m'] ?? [];
 
-        final nowIso = DateTime.now().toIso8601String().substring(0, 13);
+        final nowIso = (wCurrent['time'] as String).substring(0, 13);
         int startIndex = times.indexWhere((t) => t.toString().startsWith(nowIso));
         if (startIndex == -1) startIndex = 0;
 
@@ -765,7 +732,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
 
         const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-        for (int i = 0; i < min(7, dTimes.length); i++) {
+        for (int i = 0; i < min(5, dTimes.length); i++) {
           final dt = DateTime.tryParse(dTimes[i].toString()) ?? DateTime.now().add(Duration(days: i));
           String nameLabel = i == 0 ? 'Today' : (i == 1 ? 'Tomorrow' : dayNames[dt.weekday - 1]);
           final code = dCodes.length > i ? (dCodes[i] as num).toInt() : 0;
@@ -787,8 +754,8 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
       }
 
       // Sunrise / Sunset formatted
-      String sunriseFormatted = '06:23';
-      String sunsetFormatted = '17:40';
+      String sunriseFormatted = '—';
+      String sunsetFormatted = '—';
       if (wDaily['sunrise'] is List && (wDaily['sunrise'] as List).isNotEmpty) {
         final dt = DateTime.tryParse(wDaily['sunrise'][0].toString());
         if (dt != null) {
@@ -807,8 +774,16 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         rainChance = (wDaily['precipitation_probability_max'][0] as num?)?.toInt() ?? 0;
       }
 
+      final provenance = {
+        'data_source': 'Open-Meteo',
+        'data_status': 'forecast',
+        'retrieved_at': DateTime.now().toUtc().toIso8601String(),
+        'valid_at': wCurrent['time'],
+        'timezone': weatherResponse.data['timezone'],
+      };
       if (mounted) {
         setState(() {
+          _sourceLabel = forecastLabel(provenance);
           _currentLat = targetLat;
           _currentLon = targetLon;
           _currentLocationName = locationName;
@@ -835,18 +810,17 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             tempMin: (wDaily['temperature_2m_min'] is List && wDaily['temperature_2m_min'].isNotEmpty)
                 ? (wDaily['temperature_2m_min'][0] as num).toDouble()
                 : 14.0,
-            aqi: (aqiData?['us_aqi'] as num?)?.toInt() ?? 106,
-            pm25: (aqiData?['pm2_5'] as num?)?.toDouble() ?? 38.0,
-            pm10: (aqiData?['pm10'] as num?)?.toDouble() ?? 72.0,
-            no2: (aqiData?['nitrogen_dioxide'] as num?)?.toDouble() ?? 18.0,
-            so2: (aqiData?['sulphur_dioxide'] as num?)?.toDouble() ?? 6.0,
-            co: (aqiData?['carbon_monoxide'] as num?)?.toDouble() ?? 340.0,
-            o3: (aqiData?['ozone'] as num?)?.toDouble() ?? 28.0,
-            hourly: hourlyList.isNotEmpty ? hourlyList : _generateFallbackHourly(21.0, false),
+            aqi: (aqiData?['us_aqi'] as num?)?.toInt(),
+            pm25: (aqiData?['pm2_5'] as num?)?.toDouble(),
+            pm10: (aqiData?['pm10'] as num?)?.toDouble(),
+            no2: (aqiData?['nitrogen_dioxide'] as num?)?.toDouble(),
+            so2: (aqiData?['sulphur_dioxide'] as num?)?.toDouble(),
+            co: (aqiData?['carbon_monoxide'] as num?)?.toDouble(),
+            o3: (aqiData?['ozone'] as num?)?.toDouble(),
+            hourly: hourlyList,
             daily: dailyList,
             updatedAt: DateTime.now(),
-            ensembleSpread: 0.89,
-            isWeatherNextPrimary: true,
+            isWeatherNextPrimary: false,
             rainChance: rainChance,
           );
           _isLoading = false;
@@ -877,11 +851,13 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             'temp_min': (wDaily['temperature_2m_min'] is List && wDaily['temperature_2m_min'].isNotEmpty)
                 ? (wDaily['temperature_2m_min'][0] as num).toDouble()
                 : 14.0,
-            'aqi': (aqiData?['us_aqi'] as num?)?.toInt() ?? 106,
-            'pm2_5': (aqiData?['pm2_5'] as num?)?.toDouble() ?? 38.0,
-            'pm10': (aqiData?['pm10'] as num?)?.toDouble() ?? 72.0,
+            'aqi': (aqiData?['us_aqi'] as num?)?.toInt(),
+            'pm2_5': (aqiData?['pm2_5'] as num?)?.toDouble(),
+            'pm10': (aqiData?['pm10'] as num?)?.toDouble(),
             'rain_chance': rainChance,
-            'is_weathernext_primary': true,
+            'is_weathernext_primary': false,
+            ...provenance,
+            'daily': dailyList.map((d) => {'day': d.dayName, 'temp_max': d.maxTemp, 'temp_min': d.minTemp, 'weather_code': d.weatherCode, 'condition': d.conditionName}).toList(),
             'hourly': hourlyList.map((h) => {
               'time': h.time,
               'temp': h.temp,
@@ -900,10 +876,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
       // Gracefully attempt to load from local offline telemetry cache
       try {
         final cached = await OfflineWeatherCache.instance.getCachedTelemetry();
-        if (cached != null && cached.isNotEmpty && mounted) {
+        if (cached != null && cached['latitude'] == lat && cached['longitude'] == lon && mounted) {
           _parseFromExternalMap(cached);
           setState(() {
-            _isLoadedFromCache = true;
             _isLoading = false;
             _errorMessage = null;
           });
@@ -1050,47 +1025,22 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                                 children: [
-                                  if (_isLoadedFromCache)
-                                    Center(
-                                      child: Container(
-                                        margin: const EdgeInsets.only(bottom: 12),
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.22),
-                                          borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.35),
-                                            width: 0.8,
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.cloud_done_outlined, size: 14, color: Colors.white),
-                                            SizedBox(width: 6),
-                                            Text(
-                                              'Loaded from cache data',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                                  Text(
+                                    _sourceLabel,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                                  ),
 
                                   // 1. Hero Temperature Section
                                   _buildHeroSection(_weatherData!),
                                   const SizedBox(height: 32),
 
                                   // 2. 5-Day Forecast Card
-                                  _buildFiveDayForecastCard(_weatherData!),
+                                  if (_weatherData!.daily.isNotEmpty) _buildFiveDayForecastCard(_weatherData!),
                                   const SizedBox(height: 16),
 
                                   // 3. 24-Hour Forecast Card (Continuous Bezier Curve)
-                                  _buildHourlyForecastCard(_weatherData!),
+                                  if (_weatherData!.hourly.isNotEmpty) _buildHourlyForecastCard(_weatherData!),
                                   const SizedBox(height: 16),
 
                                   // 4. Asymmetric Meteorological Grid (Wind + Sun Arc & Vital Metrics)
@@ -1101,8 +1051,6 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                                   _buildAqiBannerCard(_weatherData!),
                                   const SizedBox(height: 24),
 
-                                  // 6. Provider Footer
-                                  _buildProviderFooter(_weatherData!),
                                 ],
                               ),
                             ),
@@ -1213,7 +1161,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                       so2: _weatherData!.so2,
                       co: _weatherData!.co,
                       o3: _weatherData!.o3,
-                      hourly: _generateFallbackHourly(_weatherData!.temperature, next),
+                      hourly: _weatherData!.hourly,
                       daily: _weatherData!.daily,
                       updatedAt: _weatherData!.updatedAt,
                       ensembleSpread: _weatherData!.ensembleSpread,
@@ -1305,7 +1253,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
     final pillBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.32), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8);
-    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100)) ? Icons.eco_rounded : Icons.masks_rounded;
+    final aqiIcon = ((data.aqi ?? 501) <= (_isDay ? 100 : 50)) ? Icons.eco_rounded : Icons.masks_rounded;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1374,7 +1322,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                'AQI ${data.aqi}',
+                'AQI ${data.aqi ?? '—'}',
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -1543,7 +1491,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                '24-hour forecast',
+                data.hourly.length == 24 ? '24-hour forecast' : 'Hourly outlook',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -1746,7 +1694,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
     final cardBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.28), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.15), width: 0.8);
-    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100)) ? Icons.eco_rounded : Icons.masks_rounded;
+    final aqiIcon = ((data.aqi ?? 501) <= (_isDay ? 100 : 50)) ? Icons.eco_rounded : Icons.masks_rounded;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1764,7 +1712,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
           ),
           const SizedBox(width: 12),
           Text(
-            'AQI ${data.aqi}',
+            'AQI ${data.aqi ?? '—'}',
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -1790,7 +1738,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
           ),
           const Spacer(),
           Text(
-            'PM2.5: ${data.pm25.toStringAsFixed(0)}µg/m³',
+            'PM2.5: ${data.pm25?.toStringAsFixed(0) ?? '—'}µg/m³',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -1802,36 +1750,6 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
     );
   }
 
-  /// Provider Footer matching Screenshots
-  Widget _buildProviderFooter(LiveWeatherData data) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'Data provided in part by  ',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: Colors.white.withValues(alpha: 0.65),
-          ),
-        ),
-        Icon(
-          Icons.auto_awesome_rounded,
-          size: 13,
-          color: Colors.white.withValues(alpha: 0.85),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          data.isWeatherNextPrimary ? 'WeatherNext 3 & Open-Meteo' : 'Open-Meteo',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.85),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// ----------------------------------------------------------------------

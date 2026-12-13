@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:path_provider/path_provider.dart';
 import '../cache/offline_weather_cache.dart';
+import '../api/forecast_label.dart';
 import '../emergency/emergency_contacts.dart';
 import '../localization/locale_service.dart';
 import '../voice/speech_sanitizer.dart';
@@ -307,7 +308,7 @@ class OfflineEdgeAiService {
       final hasCache = cachedTelemetry != null && cachedTelemetry.isNotEmpty;
 
       // Synthesize grounded response using cached sensor & Panchangam metrics
-      final reply = cityMissingFromOfflineCache
+      final body = cityMissingFromOfflineCache
           ? _buildCityNotCachedResponse(
               requestedCity: requestedCity!,
               cachedLoc: primaryCachedLocationName,
@@ -321,6 +322,10 @@ class OfflineEdgeAiService {
               lang: activeLang,
             );
 
+      final reply = cachedTelemetry != null && !cityMissingFromOfflineCache &&
+              !{'greeting', 'gratitude', 'smalltalk', 'capabilities', 'emergency'}.contains(intent)
+          ? '${forecastLabel(cachedTelemetry)}\n\n$body'
+          : body;
       final cleanTts = SpeechSanitizer.cleanForSpeech(reply, language: activeLang);
 
       // Only display the weather card bubble when the query explicitly asks for
@@ -685,7 +690,7 @@ class OfflineEdgeAiService {
     final rainChance = cache['rain_chance'] ?? 10;
     final humidity = cache['humidity'] ?? 60;
     final wind = cache['wind_speed'] ?? 12;
-    final aqi = cache['aqi'] ?? 65;
+    final aqi = cache['aqi'] ?? 'unavailable';
     final downscaling = cache['spatial_downscaling'] as Map<String, dynamic>?;
     final panchangam = cache['panchangam_fusion'] as Map<String, dynamic>?;
 
@@ -836,7 +841,8 @@ class OfflineEdgeAiService {
     }
 
     if (intent == 'air_quality') {
-      final desc = (aqi as num) <= 50
+      if (aqi is! num) return '$prefix Air quality is unavailable for $loc.';
+      final desc = aqi <= 50
           ? 'Air quality is excellent; ideal for outdoor activities.'
           : aqi <= 100
               ? 'Moderate air quality; acceptable for most people.'
@@ -869,7 +875,7 @@ class OfflineEdgeAiService {
     }
 
     if (intent == 'outdoor_fitness') {
-      final rating = (aqi as num) < 100 && (rain as num) < 40
+      final rating = aqi is num && aqi < 100 && (rain as num) < 40
           ? '8.5/10 — Great conditions for outdoor running or walking.'
           : '6.0/10 — Moderate conditions; stay hydrated.';
       return '$prefix**Outdoor Activity Rating for $loc:** $rating Temp is $temp°C with AQI at $aqi.';

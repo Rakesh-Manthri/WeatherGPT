@@ -1,3 +1,4 @@
+import '../../../core/api/forecast_label.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -119,7 +120,8 @@ class WeatherShareService {
                                         boundaryKey,
                                         locationName: locationName,
                                         temp: weatherData['temperature']?.toString() ?? '25',
-                                        cond: weatherData['condition']?.toString() ?? 'Clear',
+                                        cond: weatherData['condition']?.toString() ?? 'Unavailable',
+                                        source: forecastLabel(weatherData),
                                       );
                                     } catch (e) {
                                       debugPrint('Error sharing weather card image: $e');
@@ -198,6 +200,7 @@ class WeatherShareService {
     required String locationName,
     required String temp,
     required String cond,
+    required String source,
   }) async {
     final boundary = boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) {
@@ -219,7 +222,7 @@ class WeatherShareService {
     await SharePlus.instance.share(
       ShareParams(
         files: [xFile],
-        text: '🌤️ Hyperlocal Weather Report for $locationName: $temp°C, $cond • Shared via Weather GPT',
+        text: '🌤️ Hyperlocal Weather Report for $locationName: $temp°C, $cond • $source',
         subject: 'Weather GPT Report - $locationName',
       ),
     );
@@ -236,7 +239,7 @@ class WeatherShareService {
     final hum = weatherData['humidity'] ?? 60;
     final rain = weatherData['rain_chance'] ?? 10;
     final wind = weatherData['wind_speed'] ?? 12;
-    final aqi = weatherData['aqi'] ?? 65;
+    final aqi = weatherData['aqi'] ?? 'unavailable';
 
     final text = '📍 *Weather GPT Report • $locationName*\n'
         '• Temperature: $temp°C ($cond)\n'
@@ -244,7 +247,7 @@ class WeatherShareService {
         '• Humidity: $hum% • Wind: $wind km/h\n'
         '• Air Quality (AQI): $aqi\n'
         '• Coordinates: ${lat.toStringAsFixed(4)}°N, ${lon.toStringAsFixed(4)}°E\n\n'
-        'Generated with On-Device AI by Weather GPT';
+        '${forecastLabel(weatherData)}';
 
     await SharePlus.instance.share(
       ShareParams(

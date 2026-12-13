@@ -12,6 +12,10 @@ void main() {
 
       final mockWeatherData = {
         'location_name': 'Secunderabad',
+        'sunrise': '06:23',
+        'sunset': '17:40',
+        'daily': [for (final day in ['Today', 'Tomorrow', 'Sat', 'Sun', 'Mon'])
+          {'day': day, 'temp_max': 28, 'temp_min': 14, 'weather_code': 0, 'condition': 'Clear'}],
         'latitude': 17.4399,
         'longitude': 78.4983,
         'temperature': 21.0,
@@ -65,7 +69,8 @@ void main() {
       expect(find.text('Sat'), findsOneWidget);
 
       // Verify 24-Hour Forecast Card
-      expect(find.text('24-hour forecast'), findsOneWidget);
+      expect(find.text('Hourly outlook'), findsOneWidget);
+      expect(find.text('Forecast source unverified'), findsOneWidget);
       expect(find.text('Now'), findsOneWidget);
       expect(find.text('22:00'), findsOneWidget);
 
@@ -98,6 +103,7 @@ void main() {
 
       final mockDaytimeData = {
         'location_name': 'Oskaloosa',
+        'sunrise': '07:09', 'sunset': '17:04',
         'latitude': 41.2964,
         'longitude': -92.6444,
         'temperature': 18.0,
@@ -148,7 +154,7 @@ void main() {
       expect(find.byIcon(Icons.eco_rounded), findsWidgets);
 
       // Verify 24-Hour Forecast Curve and Sunset time point
-      expect(find.text('24-hour forecast'), findsOneWidget);
+      expect(find.text('Hourly outlook'), findsOneWidget);
       expect(find.text('17:04'), findsOneWidget);
 
       // Verify Compass and Vital Metrics for Daytime Oskaloosa

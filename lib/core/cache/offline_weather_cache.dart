@@ -70,7 +70,7 @@ class OfflineWeatherCache {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('${_cacheKey}_city_$suffix');
       if (raw == null || raw.trim().isEmpty) return null;
-      return Map<String, dynamic>.from(json.decode(raw) as Map);
+      return Map<String, dynamic>.from(json.decode(raw) as Map)..['is_cached'] = true;
     } catch (_) {
       return null;
     }
@@ -119,7 +119,7 @@ class OfflineWeatherCache {
         return null;
       }
 
-      return data;
+      return data..['is_cached'] = true;
     } catch (e) {
       debugPrint('Error reading offline weather cache: $e');
       return null;
@@ -280,6 +280,9 @@ class OfflineWeatherCache {
         final locName = locationName ?? (targetLat == 17.3850 ? 'Hyderabad' : 'Current Location');
 
         final telemetry = <String, dynamic>{
+          'data_source': 'Open-Meteo',
+          'data_status': 'forecast',
+          'retrieved_at': DateTime.now().toUtc().toIso8601String(),
           'location_name': locName,
           'latitude': targetLat,
           'longitude': targetLon,
@@ -296,7 +299,7 @@ class OfflineWeatherCache {
           'rain_chance': rainChance,
           'temp_max': tempMax,
           'temp_min': tempMin,
-          'aqi': 55,
+          'aqi': null,
         };
 
         await saveTelemetry(telemetry);

@@ -89,6 +89,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       _lon = widget.initialLon ?? 78.4867;
       _locationName = widget.locationName ?? 'Hyderabad';
       _weather = {
+        'data_status': 'simulated',
         'location_name': _locationName,
         'latitude': _lat,
         'longitude': _lon,

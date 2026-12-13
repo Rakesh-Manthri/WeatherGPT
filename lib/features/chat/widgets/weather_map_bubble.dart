@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../core/api/forecast_label.dart';
 import 'package:mappls_gl/mappls_gl.dart';
 
 enum MapLayerType {
@@ -126,7 +127,7 @@ class _WeatherMapBubbleState extends State<WeatherMapBubble>
                         ),
                       ),
                       Text(
-                        '${lat.toStringAsFixed(4)}°N, ${lon.toStringAsFixed(4)}°E • 1km downscaled',
+                        '${lat.toStringAsFixed(4)}°N, ${lon.toStringAsFixed(4)}°E • Illustrated layers',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.65),
                           fontSize: 10,
@@ -151,7 +152,11 @@ class _WeatherMapBubbleState extends State<WeatherMapBubble>
             ),
           ),
 
-          // Interactive Map Area with Live Radar & Vector Overlays
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(forecastLabel(data), style: Theme.of(context).textTheme.bodySmall),
+          ),
+          // Interactive base map with illustrative overlays
           SizedBox(
             height: 220,
             child: Stack(

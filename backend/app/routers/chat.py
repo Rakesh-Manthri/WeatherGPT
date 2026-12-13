@@ -136,10 +136,12 @@ async def chat_completions(req: ChatRequest):
                 )
             else:
                 context_prefix += (
-                    f"[Live Meteorological Telemetry for user's current GPS location {loc_label} ({lat}, {lon}) "
+                    f"[Weather data for user's current GPS location {loc_label} ({lat}, {lon}) "
                     f"(if the user asked about a different city/place, ignore these GPS readings and call your weather tools for that requested place): "
                 )
             context_prefix += (
+                f"Source={structured_weather.get('data_source', 'unknown')}, status={structured_weather.get('data_status', 'unknown')}, "
+                f"hourly status={structured_weather.get('hourly_status', 'unknown')}. "
                 f"Temp={structured_weather['temperature']}°C, Condition={structured_weather['condition']}, "
                 f"High={structured_weather['temp_max']}°C, Low={structured_weather['temp_min']}°C, "
                 f"Humidity={structured_weather['humidity']}%, Wind={structured_weather['wind_speed']}km/h, "

@@ -90,7 +90,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // Verify Radar animation controls & dBZ legend render
-    expect(find.text('Rainfall Radar Sweep'), findsOneWidget);
+    expect(find.text('Illustrated radar'), findsOneWidget);
     expect(find.textContaining('dBZ'), findsOneWidget);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 

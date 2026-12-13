@@ -144,10 +144,10 @@ void main() {
 
       // Initially inline map is collapsed
       expect(find.byType(WeatherMapBubble), findsNothing);
-      expect(find.text('Live Radar & Wind Map'), findsOneWidget);
+      expect(find.text('Illustrated Radar & Wind Map'), findsOneWidget);
 
       // Tap toggle button to open inline map
-      await tester.tap(find.text('Live Radar & Wind Map'));
+      await tester.tap(find.text('Illustrated Radar & Wind Map'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -161,7 +161,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(WeatherMapBubble), findsNothing);
-      expect(find.text('Live Radar & Wind Map'), findsOneWidget);
+      expect(find.text('Illustrated Radar & Wind Map'), findsOneWidget);
     });
   });
 }

@@ -34,13 +34,13 @@ def _resolve_location_coords(location: str) -> tuple[float, float]:
 # --- Tool Definitions ---
 
 def get_current_weather(location: str) -> str:
-    """Fetches real-time weather data from WeatherNext 3 / Open-Meteo for any city name or 'latitude,longitude'."""
+    """Fetch weather for a city or 'latitude,longitude'. Preserve the source and forecast, estimate or demo label."""
     try:
         resolved = _resolve_location_with_name(location)
         if resolved is not None:
             lat, lon, name = resolved
             conditions = weather_service.get_current_conditions(lat, lon)
-            return f"Live Weather for {name} ({lat}, {lon}): {conditions}"
+            return f"Weather for {name} ({lat}, {lon}): {conditions}"
     except Exception as e:
         return f"Unable to fetch weather for {location}: {e}"
 
@@ -67,7 +67,7 @@ def get_weather_forecast(location: str) -> str:
         f"{d['date']}: {d['condition']} {d['temp_min']}-{d['temp_max']}°C (rain {d['rain_chance']}%)"
         for d in daily[:5]
     )
-    return f"5-Day Forecast for {name} ({lat}, {lon}): {summary}."
+    return f"{daily[0]['data_source']} ({daily[0]['data_status']}) • 5-Day Forecast for {name} ({lat}, {lon}): {summary}."
 
 def get_weather_alerts(location: str) -> str:
     """Checks for severe weather warnings or alerts for a location."""
@@ -75,10 +75,8 @@ def get_weather_alerts(location: str) -> str:
 
 def get_weathernext_forecast(location: str) -> str:
     """
-    Fetches a high-accuracy ensemble weather forecast from WeatherNext 3,
-    Google DeepMind's operational global weather model (0.1° resolution,
-    64-member ensemble, stored as Zarr on Google Cloud Storage).
-    Use for precise temperature, wind, precipitation, and cloud-cover forecasts.
+    Fetch the WeatherNext ensemble summary. Preserve its data status and identify
+    simulations as demos. Never use simulated values for activity planning.
     Input: 'city name' or 'latitude,longitude' (e.g. '17.385,78.4867' or 'Hyderabad').
     """
     try:
@@ -99,7 +97,8 @@ def get_hyperlocal_downscaled_forecast(location: str) -> str:
         if resolved is not None:
             lat, lon, _ = resolved
             data = weather_service.get_structured_weather_data(lat, lon)
-            return spatial_downscaling_engine.format_for_ai(data.get("spatial_downscaling"))
+            return (f"{data['data_source']} ({data['data_status']}). "
+                    + spatial_downscaling_engine.format_for_ai(data.get("spatial_downscaling")))
     except Exception:
         pass
     return (
@@ -184,8 +183,9 @@ class WeatherAIAgent:
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
                     "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation) "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
+                    "Always state the source and data status for weather values, including simulation, estimates and cached data. Never present demo or estimated values as observations. "
                     "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "
-                    "When [Live Meteorological Telemetry for user's current GPS location ...] is present without a [Requested Target Location], "
+                    "When [Weather data for user's current GPS location ...] is present without a [Requested Target Location], "
                     "only use those readings if the user is asking about their current/local weather; if the user mentions ANY specific city, town, or place "
                     "(or compares multiple cities), ALWAYS call get_current_weather / get_weather_forecast / get_weathernext_forecast with that exact place name "
                     "and NEVER substitute the user's current GPS location. "
