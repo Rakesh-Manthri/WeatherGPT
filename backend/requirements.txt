@@ -18,3 +18,4 @@ numpy>=1.26.0
 # Panchangam Lunisolar Ephemeris (F2.1)
 ephem>=4.1.5
 astral>=3.2
+tzdata>=2024.1  # IANA time zones on Windows for local activity windows

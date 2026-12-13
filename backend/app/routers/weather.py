@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, HTTPException
+from pydantic import Field
+from ..services.activity_planner import RunPreferences, plan_run
 from typing import Optional
 from ..services.weather_service import weather_service
 from ..services.spatial_downscaling import spatial_downscaling_engine
@@ -6,6 +8,28 @@ from ..services.panchangam_service import panchangam_service
 from ..services.weathernext_service import weathernext_service
 
 router = APIRouter()
+
+class RunRequest(RunPreferences):
+    place: Optional[str] = Field(None, min_length=2, max_length=120)
+    lat: Optional[float] = Field(None, ge=-90, le=90)
+    lon: Optional[float] = Field(None, ge=-180, le=180)
+
+
+@router.post("/activity-plan")
+def activity_plan(request: RunRequest):
+    lat, lon = request.lat, request.lon
+    if request.place:
+        resolved = weather_service.geocode_place(request.place)
+        if not resolved:
+            raise HTTPException(422, "Could not resolve that place. Try a city and country.")
+        lat, lon = resolved["lat"], resolved["lon"]
+        name = resolved["display_name"]
+    elif lat is not None and lon is not None:
+        name = f"{lat:.4f}, {lon:.4f}"
+    else:
+        raise HTTPException(422, "Choose a city or provide both coordinates.")
+    return {**plan_run(lat, lon, request), "location_name": name}
+
 
 @router.get("/current")
 async def get_current_weather(

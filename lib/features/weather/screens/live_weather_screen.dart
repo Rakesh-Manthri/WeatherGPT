@@ -1,4 +1,5 @@
 import '../../../core/api/forecast_label.dart';
+import 'run_planner_screen.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
@@ -1124,7 +1125,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             color: _isDay ? const Color(0xFF287DE9) : const Color(0xFF143B77),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             onSelected: (val) {
-              if (val == 'current_location') {
+              if (val == 'planner') {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => RunPlannerScreen(
+                  place: _currentLocationName, lat: _currentLat, lon: _currentLon,
+                )));
+              } else if (val == 'current_location') {
                 _resolveCurrentLocation();
               } else if (val == 'refresh') {
                 _fetchLiveWeather(lat: _currentLat, lon: _currentLon, name: _currentLocationName);
@@ -1173,6 +1178,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               }
             },
             itemBuilder: (ctx) => [
+              const PopupMenuItem(value: 'planner', child: Text('45-minute run planner', style: TextStyle(color: Colors.white))),
               const PopupMenuItem(
                 value: 'current_location',
                 child: Row(

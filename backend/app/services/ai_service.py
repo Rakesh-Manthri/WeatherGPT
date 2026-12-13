@@ -1,5 +1,6 @@
 from collections import OrderedDict
 import json
+from .activity_planner import RunPreferences, plan_run
 from .official_alerts import lookup_alerts
 from google import genai
 from google.genai import types
@@ -79,6 +80,23 @@ def get_weather_alerts(location: str) -> str:
     lat, lon, name = resolved
     result = lookup_alerts(lat, lon)
     return json.dumps({**result, "location_name": name}, ensure_ascii=False)
+
+def get_running_window(location: str, day: str = "tomorrow", max_rain_pct: float = 30,
+                       max_heat_c: float = 28, max_wind_kmh: float = 25, max_aqi: float = 100) -> str:
+    """Rank two 45-minute outdoor running windows for today or tomorrow, 06:00–21:00 local time.
+    Use for activity planning. Heat is feels-like Celsius, rain is percent, wind is km/h and AQI is US AQI.
+    Always report the returned status, place, local times, limiting factor and retrieval time.
+    """
+    resolved = _resolve_location_with_name(location)
+    if not resolved or not (-90 <= resolved[0] <= 90 and -180 <= resolved[1] <= 180):
+        return "Ask for a city or valid coordinates before planning a run."
+    try:
+        prefs = RunPreferences(day=day, max_rain_pct=max_rain_pct, max_heat_c=max_heat_c,
+                               max_wind_kmh=max_wind_kmh, max_aqi=max_aqi)
+    except ValueError:
+        return "Invalid running preferences. Check day, units and limits."
+    return json.dumps({**plan_run(resolved[0], resolved[1], prefs), "location_name": resolved[2]})
+
 
 def get_weathernext_forecast(location: str) -> str:
     """
@@ -161,6 +179,7 @@ class WeatherAIAgent:
             get_satellite_weather_layer,
             get_weather_forecast,
             get_weather_alerts,
+            get_running_window,
             get_weathernext_forecast,
             get_hyperlocal_downscaled_forecast,
             get_panchangam_weather_fusion,
@@ -190,6 +209,7 @@ class WeatherAIAgent:
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
                     "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation) "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
+                    "For a 45-minute run or activity window, call get_running_window for the requested place or GPS coordinates. Use only returned windows. State missing data or no match. "
                     "Always call get_weather_alerts for active warnings. Quote the issuing authority, location, coverage status and link. A bulletin index match is not a confirmed active warning. Never infer an all-clear from unavailable or partial coverage. "
                     "Always state the source and data status for weather values, including simulation, estimates and cached data. Never present demo or estimated values as observations. "
                     "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "

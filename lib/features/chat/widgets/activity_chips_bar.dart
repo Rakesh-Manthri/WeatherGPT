@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../weather/screens/run_planner_screen.dart';
 
 class ActivityChipsBar extends StatelessWidget {
   final void Function(String prompt) onChipSelected;
@@ -16,8 +17,7 @@ class ActivityChipsBar extends StatelessWidget {
     },
     {
       'icon': '🏃',
-      'label': 'Running & Workout',
-      'prompt': 'What is the outdoor running and workout suitability rating right now?',
+      'label': '45-minute run planner',
     },
     {
       'icon': '⚠️',
@@ -77,7 +77,14 @@ class ActivityChipsBar extends StatelessWidget {
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(19),
-              onTap: () => onChipSelected(chip['prompt']!),
+              onTap: () {
+                final prompt = chip['prompt'];
+                if (prompt == null) {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RunPlannerScreen()));
+                } else {
+                  onChipSelected(prompt);
+                }
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(

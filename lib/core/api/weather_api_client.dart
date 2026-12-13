@@ -345,6 +345,31 @@ class WeatherApiClient {
     return _getFallbackNews(category: cat, source: src);
   }
 
+  Future<Map<String, dynamic>> planRun(Map<String, dynamic> request) async {
+    if (forceOfflineMode) {
+      throw const FormatException('Connect and turn off forced offline mode to check the hourly forecast.');
+    }
+    for (final url in {?_resolvedBaseUrl, ..._candidateUrls}) {
+      final dio = _createDio(url);
+      try {
+        final response = await dio.post<Map<String, dynamic>>('/weather/activity-plan', data: request);
+        if (response.data?['status'] != null) {
+          _resolvedBaseUrl = url;
+          return response.data!;
+        }
+      } on DioException catch (error) {
+        if (error.response?.statusCode == 422) {
+          final body = error.response?.data;
+          final detail = body is Map ? body['detail'] : null;
+          throw FormatException(detail is String ? detail : 'Check the place and limits.');
+        }
+      } finally {
+        dio.close();
+      }
+    }
+    throw const FormatException('The planner could not reach the weather service.');
+  }
+
   /// Returns point alerts only when coverage was confirmed. Callers must
   /// distinguish incomplete coverage from a successful empty result.
   Future<List<Map<String, dynamic>>> getActiveDisasterAlerts({
