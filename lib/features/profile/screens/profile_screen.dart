@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../../../core/localization/language_picker_sheet.dart';
 import '../../../core/cache/local_chat_store.dart';
+import '../../../core/api/supabase_guard.dart';
 import 'settings_screen.dart';
 import '../../weather/screens/live_weather_screen.dart';
 
@@ -16,7 +17,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class ProfileScreenState extends State<ProfileScreen> {
-  final user = Supabase.instance.client.auth.currentUser;
+  final user = SupabaseGuard.currentUserOrNull;
   List<dynamic> _chatSessions = [];
   bool _loading = true;
 
@@ -38,9 +39,17 @@ class ProfileScreenState extends State<ProfileScreen> {
       });
     }
 
-    // 2. Fetch fresh updates from Supabase in the background
+    // 2. Fetch fresh updates from Supabase in the background (if configured)
+    final client = SupabaseGuard.clientOrNull;
+    if (client == null) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+      return;
+    }
+
     try {
-      final response = await Supabase.instance.client
+      final response = await client
           .from('chat_sessions')
           .select('id, title, is_pinned, created_at, chat_messages(content, role, created_at, weather_data)')
           .order('is_pinned', ascending: false)

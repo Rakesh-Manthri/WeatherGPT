@@ -36,6 +36,15 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
+    if (!Supabase.instance.isInitialized) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cloud sync is not configured. Add Supabase keys to .env to sign in.'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       if (_isLogin) {

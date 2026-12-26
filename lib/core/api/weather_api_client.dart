@@ -49,7 +49,9 @@ class WeatherApiClient {
     final urls = <String>[];
 
     // Priority 1: Production Render URL or custom BACKEND_URL from .env
-    final envBackend = dotenv.env['BACKEND_URL'] ?? dotenv.env['RENDER_URL'];
+    final envBackend = dotenv.isInitialized
+        ? (dotenv.env['BACKEND_URL'] ?? dotenv.env['RENDER_URL'])
+        : null;
     if (envBackend != null && envBackend.trim().isNotEmpty) {
       final trimmed = envBackend.trim().replaceAll(RegExp(r'/+$'), '');
       final apiBase = trimmed.endsWith('/api') ? trimmed : '$trimmed/api';

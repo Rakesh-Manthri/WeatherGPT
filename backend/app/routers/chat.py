@@ -48,29 +48,32 @@ def is_weather_query(message: str) -> bool:
     if cleaned in greetings:
         return False
 
-    weather_keywords = [
+    ascii_keywords = [
         "weather", "forecast", "temp", "temperature", "rain", "rainy", "raining",
-        "precipitation", "umbrella", "shower", "downpour", "storm", "cyclone",
-        "thunder", "lightning", "wind", "windy", "breeze", "gale", "humidity",
-        "humid", "hot", "heat", "cold", "chill", "chilly", "sunny", "sun", "cloud",
-        "cloudy", "overcast", "fog", "foggy", "mist", "smog", "aqi", "air quality",
-        "pollution", "pressure", "uv", "radar", "satellite", "monsoon",
-        "climate", "drizzle", "hail", "snow", "degrees", "celsius",
+        "raincoat", "precipitation", "umbrella", "shower", "showers", "downpour",
+        "storm", "storms", "cyclone", "thunder", "thunderstorm", "lightning",
+        "wind", "windy", "breeze", "gale", "humidity", "humid", "hot", "heat",
+        "heatwave", "cold", "chill", "chilly", "sunny", "sun", "sunrise", "sunset",
+        "cloud", "cloudy", "overcast", "fog", "foggy", "mist", "smog", "aqi",
+        "air quality", "pollution", "pressure", "uv", "radar", "satellite",
+        "monsoon", "climate", "drizzle", "hail", "snow", "flood", "flooding",
+        "drought", "degrees", "celsius", "fahrenheit", "panchang", "panchangam",
+        "tithi", "nakshatra", "muhurth", "muhurtham", "sow", "sowing", "crop",
+        "crops", "farm", "farming", "outdoor", "wear", "jacket", "attire",
+    ]
+    indic_keywords = [
         "मौसम", "तापमान", "बारिश", "वर्षा", "हवा", "आंधी", "तूफान", "बादल",
         "వాతావరణం", "వర్షం", "ఎండ", "గాలి", "చలి", "ఉష్ణోగ్రత", "తుఫాను",
         "வானிலை", "மழை", "வெயில்", "காற்று",
         "हवामान", "पाऊस", "ऊन", "वारा",
-        "panchang", "tithi", "nakshatra", "muhurth", "sow", "crop", "farm", "farming",
-        "outdoor", "wear", "jacket", "attire"
     ]
 
-    for kw in weather_keywords:
+    for kw in ascii_keywords:
+        if re.search(rf"\b{re.escape(kw)}\b", msg):
+            return True
+    for kw in indic_keywords:
         if kw in msg:
             return True
-
-    words = msg.split()
-    if len(words) <= 3 and not any(kw in msg for kw in weather_keywords):
-        return False
 
     return False
 

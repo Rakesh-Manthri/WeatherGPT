@@ -28,7 +28,15 @@ class AlertSigningService:
             shared_secret or os.getenv("WEATHERGPT_ALERT_SECRET", self.DEFAULT_SHARED_SECRET)
         ).encode("utf-8")
 
-        # Generate or load ECDSA P-256 Keypair
+        # Generate or load ECDSA P-256 Keypair (prefer persistent env key for multi-worker consistency)
+        env_key = os.getenv("WEATHERGPT_ALERT_ECDSA_PRIVATE_KEY", "").strip()
+        if not private_key_pem and env_key:
+            if "BEGIN" in env_key:
+                private_key_pem = env_key.replace("\\n", "\n")
+            elif os.path.isfile(env_key):
+                with open(env_key, "r", encoding="utf-8") as f:
+                    private_key_pem = f.read()
+
         if private_key_pem:
             self._private_key = serialization.load_pem_private_key(
                 private_key_pem.encode("utf-8"), password=None

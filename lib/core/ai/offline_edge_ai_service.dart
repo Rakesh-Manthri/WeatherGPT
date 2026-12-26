@@ -138,11 +138,11 @@ class OfflineEdgeAiService {
 
       // Check if the trained GGUF model already exists in edge_ai/models/ (local testing/dev)
       final localDevModel = File('edge_ai/models/$modelFileName');
+      final envModelUrl = dotenv.isInitialized ? dotenv.env['EDGE_AI_MODEL_URL'] : null;
       final effectiveUrl = (customDownloadUrl != null && customDownloadUrl.startsWith('http'))
           ? customDownloadUrl
-          : (dotenv.env['EDGE_AI_MODEL_URL'] != null &&
-                  dotenv.env['EDGE_AI_MODEL_URL']!.startsWith('http'))
-              ? dotenv.env['EDGE_AI_MODEL_URL']
+          : (envModelUrl != null && envModelUrl.startsWith('http'))
+              ? envModelUrl
               : null;
 
       // If an online HTTP URL is available and local model doesn't exist, stream download

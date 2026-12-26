@@ -6,6 +6,7 @@ import '../../../core/api/weather_api_client.dart';
 import '../../../core/ai/device_capability_checker.dart';
 import '../../../core/ai/offline_edge_ai_service.dart';
 import '../../../core/cache/offline_weather_cache.dart';
+import '../../../core/api/supabase_guard.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -27,7 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = SupabaseGuard.currentUserOrNull;
     _usernameController.text =
         user?.userMetadata?['username'] ?? user?.email?.split('@').first ?? '';
     _loadOfflineEdgeState();
@@ -463,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = SupabaseGuard.currentUserOrNull;
     final username =
         user?.userMetadata?['username'] ?? user?.email?.split('@').first ?? 'User';
     final email = user?.email ?? 'Not signed in';

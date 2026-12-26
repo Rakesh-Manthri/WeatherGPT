@@ -17,27 +17,59 @@ import 'core/ai/offline_edge_ai_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'core/cache/local_chat_store.dart';
 
+import 'core/api/supabase_guard.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // We wrap the load in try-catch in case .env doesn't exist yet so the app doesn't crash
+
   try {
     await dotenv.load(fileName: ".env");
-    
+  } catch (e) {
+    debugPrint("Optional .env file not loaded: $e");
+  }
+
+  try {
     await Hive.initFlutter();
     await LocalChatStore.init();
+  } catch (e) {
+    debugPrint("Failed to initialize local Hive store: $e");
+  }
 
-    await Supabase.initialize(
-      url: dotenv.env['SUPABASE_URL'] ?? '',
-      publishableKey: dotenv.env['SUPABASE_ANON_KEY'] ?? '',
-    );
+  try {
+    final supabaseUrl = dotenv.isInitialized ? dotenv.env['SUPABASE_URL'] : null;
+    final supabaseKey = dotenv.isInitialized ? dotenv.env['SUPABASE_ANON_KEY'] : null;
+    if (SupabaseGuard.isConfiguredUrl(supabaseUrl) &&
+        SupabaseGuard.isConfiguredKey(supabaseKey)) {
+      await Supabase.initialize(
+        url: supabaseUrl!.trim(),
+        publishableKey: supabaseKey!.trim(),
+      );
+    } else {
+      debugPrint("Supabase credentials not configured; running in local/offline mode.");
+    }
+  } catch (e) {
+    debugPrint("Failed to initialize Supabase: $e");
+  }
 
+  try {
     await LocaleService.init();
+  } catch (e) {
+    debugPrint("Failed to initialize LocaleService: $e");
+  }
+
+  try {
     await WeatherApiClient.loadOfflinePreference();
     await WeatherApiClient.loadProviderPreference();
+  } catch (e) {
+    debugPrint("Failed to load WeatherApiClient preferences: $e");
+  }
+
+  try {
     await OfflineEdgeAiService.instance.init();
   } catch (e) {
-    debugPrint("Failed to load .env file or initialize services: $e");
+    debugPrint("Failed to initialize OfflineEdgeAiService: $e");
   }
+
   runApp(const WeatherGptApp());
 }
 

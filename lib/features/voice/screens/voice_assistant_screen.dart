@@ -372,7 +372,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
   }
 
   Future<void> _saveToSupabase(String content, String role) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = Supabase.instance.isInitialized ? Supabase.instance.client.auth.currentUser : null;
     if (user == null) return;
     try {
       if (_sessionId == null) {

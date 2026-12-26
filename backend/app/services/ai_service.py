@@ -70,8 +70,27 @@ def get_weather_forecast(location: str) -> str:
     return f"5-Day Forecast for {name} ({lat}, {lon}): {summary}."
 
 def get_weather_alerts(location: str) -> str:
-    """Checks for severe weather warnings or alerts for a location."""
-    return f"No active severe weather alerts for {location}."
+    """Checks for active severe weather warnings or geofenced alerts near a location."""
+    try:
+        from ..routers.alerts import SEED_RISK_CELLS, haversine_km
+
+        resolved = _resolve_location_with_name(location)
+        if resolved is None:
+            return f"Could not resolve coordinates for '{location}' to check alerts."
+        lat, lon, name = resolved
+        nearby = []
+        for cell in SEED_RISK_CELLS:
+            dist = haversine_km(lat, lon, cell["lat"], cell["lon"])
+            if dist <= max(cell["radius_km"], 100.0):
+                status = "INSIDE GEOFENCE" if dist <= cell["radius_km"] else f"{dist:.1f} km away"
+                nearby.append(
+                    f"[{cell['severity']}] {cell['title']} ({status}): {cell['description']}"
+                )
+        if nearby:
+            return f"Active weather alerts near {name} ({lat}, {lon}): " + " | ".join(nearby)
+        return f"No active severe weather alerts within 100 km of {name} ({lat}, {lon})."
+    except Exception as exc:
+        return f"Unable to check weather alerts for {location}: {exc}"
 
 def get_weathernext_forecast(location: str) -> str:
     """
