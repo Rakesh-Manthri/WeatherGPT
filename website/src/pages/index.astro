@@ -1,0 +1,271 @@
+---
+import '../styles/global.css';
+import RainCanvas from '../components/RainCanvas.jsx';
+import ReleasesFeed from '../components/ReleasesFeed.jsx';
+
+const GITHUB = 'https://github.com/Rakesh-Manthri/WeatherGPT';
+
+const features = [
+  {
+    icon: '📴',
+    title: 'AI that works offline',
+    body: 'A fine-tuned Qwen2.5-0.5B language model runs entirely on the phone. When floods knock out the network — exactly when warnings matter most — WeatherGPT still answers.',
+    tag: 'Live',
+    live: true,
+  },
+  {
+    icon: '🌊',
+    title: 'Flood early warning',
+    body: 'Heavy-rainfall and inundation risk for Indian cities and villages, combining DeepMind WeatherNext 3 ensembles with Open-Meteo forecasts and 1 km Earth Engine downscaling.',
+    tag: 'Live',
+    live: true,
+  },
+  {
+    icon: '🛰️',
+    title: 'ISRO Bhuvan data layer',
+    body: 'Land-use and slope layers from ISRO’s Bhuvan geoportal, turned into a flood-vulnerability signal: built-up land on low slope near water is where urban flooding bites first.',
+    tag: 'In progress',
+    live: false,
+  },
+  {
+    icon: '🗣️',
+    title: 'Telugu voice + Panchangam',
+    body: 'Ask in Telugu, get spoken answers via Bhashini. Sowing advice grounded in the lunisolar calendar — the questions generic chatbots get wrong for Indian farmers.',
+    tag: 'Live',
+    live: true,
+  },
+  {
+    icon: '🔐',
+    title: 'Signed, geofenced alerts',
+    body: 'Proactive alerts are geofenced to the area at risk and ECDSA-signed, so a warning can be verified as genuinely from WeatherGPT — no fake-alert panic.',
+    tag: 'Live',
+    live: true,
+  },
+  {
+    icon: '📚',
+    title: 'Answers with sources',
+    body: 'Retrieval-grounded chat that cites where an answer came from — forecast model, ISRO layer, traced lake, or 124 years of IMD rainfall — instead of sounding confident and being wrong.',
+    tag: 'In progress',
+    live: false,
+  },
+];
+
+const roadmap = [
+  { phase: 'Phase 1', title: 'Bhuvan integration', body: 'ISRO land-use + slope overlays and a vulnerability score in the app; village geocoding via the Bhuvan API.' },
+  { phase: 'Phase 2', title: 'Tracing water bodies', body: 'Hyderabad’s lakes traced across four decades of satellite record — shrinkage, encroachment, remaining flood buffer.' },
+  { phase: 'Phase 3', title: 'Historical analysis', body: 'Alert thresholds calibrated on IMD gridded rainfall from 1901–2024, validated against real flood events like Oct 2020.' },
+  { phase: 'Phase 4', title: 'Weather-specialised LLM', body: 'A model fine-tuned only for Indian weather and agriculture, grounded in the data above, evaluated head-to-head against Gemini.' },
+];
+
+const stack = [
+  ['Flutter', 'Android app'], ['FastAPI', 'backend'], ['WeatherNext 3', 'forecast ensembles'],
+  ['Open-Meteo', 'forecast + archive'], ['Earth Engine', '1 km downscaling'], ['ISRO Bhuvan', 'land-use / slope'],
+  ['Supabase', 'cache + storage'], ['Bhashini', 'Telugu voice'], ['Qwen2.5-0.5B', 'offline SLM'],
+  ['Mappls', 'GIS radar map'], ['Gemini', 'chat + RAG'], ['ECDSA', 'signed alerts'],
+];
+
+const team = [
+  { name: 'Rakesh Manthri', role: 'Lead developer', initials: 'RM' },
+  { name: 'Maruthi Varaprasad', role: 'Team member', initials: 'MV' },
+  { name: 'Mavilla Naveen', role: 'Team member', initials: 'MN' },
+  { name: 'Dr. T. Hitendra Sarma', role: 'Faculty guide', initials: 'HS' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeatherGPT — Flood warnings that don’t stop when the network does</title>
+    <meta name="description" content="WeatherGPT is an India-focused AI weather app for heavy-rain and flood early warning — with an offline on-device AI, Telugu voice, Panchangam sowing advice, and signed geofenced alerts." />
+    <meta property="og:title" content="WeatherGPT — Flood warnings that don’t stop when the network does" />
+    <meta property="og:description" content="Heavy-rain alerts, village-level answers, and an AI that keeps working when the network doesn’t." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><div class="glow3"></div></div>
+
+    <nav>
+      <div class="wrap nav-in">
+        <a class="logo" href="#top"><img src="/favicon.svg" alt="" />Weather<span>GPT</span></a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#releases">Releases</a>
+          <a href="#team">Team</a>
+        </div>
+        <a class="btn btn-primary btn-sm" href={GITHUB} target="_blank" rel="noreferrer">GitHub ↗</a>
+      </div>
+    </nav>
+
+    <main id="top" class="wrap">
+      <header class="hero">
+        <RainCanvas client:load />
+        <div>
+          <span class="eyebrow"><i></i> Built in Hyderabad · Open source</span>
+          <h1>Flood warnings that don’t stop when the <span class="grad">network does</span></h1>
+          <p class="lede">
+            WeatherGPT warns your village before heavy rain turns to flood — in Telugu or
+            English, grounded in Indian data, with an AI on the phone that answers even offline.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href={GITHUB} target="_blank" rel="noreferrer">Explore the code</a>
+            <a class="btn btn-ghost" href="#roadmap">See the roadmap</a>
+          </div>
+          <div class="stats">
+            <div class="stat"><b>0.5B</b><span>offline AI on-device</span></div>
+            <div class="stat"><b>1 km</b><span>forecast downscaling</span></div>
+            <div class="stat"><b>124 yrs</b><span>IMD rainfall history</span></div>
+            <div class="stat"><b>Telugu</b><span>voice in &amp; out</span></div>
+          </div>
+        </div>
+        <figure class="phone">
+          <img src="/app-home.png" alt="WeatherGPT app home screen with the Aurora Light interface" loading="eager" />
+          <figcaption>WeatherGPT app — Aurora Light UI</figcaption>
+        </figure>
+      </header>
+
+      <section id="features">
+        <div class="sec-head">
+          <span class="kicker">Why WeatherGPT</span>
+          <h2>Not another weather chatbot</h2>
+          <p>
+            Generic AI gives generic answers. WeatherGPT is built around how flooding actually
+            happens in India — local land, local lakes, local language, and networks that fail
+            at the worst moment.
+          </p>
+        </div>
+        <div class="grid">
+          {features.map((f) => (
+            <article class="card">
+              <div class="ico" aria-hidden="true">{f.icon}</div>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+              <span class={f.live ? 'tag tag-live' : 'tag tag-soon'}>{f.tag}</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="how">
+        <div class="sec-head">
+          <span class="kicker">How it works</span>
+          <h2>From satellite to street-level warning</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <b class="num">01</b>
+            <h3>See it coming</h3>
+            <p>WeatherNext 3 ensembles and Open-Meteo forecasts are downscaled to 1 km with Earth Engine terrain data, so a warning is about your area — not your whole district.</p>
+          </div>
+          <div class="step">
+            <b class="num">02</b>
+            <h3>Know where it hurts</h3>
+            <p>ISRO Bhuvan land-use and slope layers, traced water bodies, and thresholds calibrated on IMD rainfall since 1901 decide which places are actually at risk.</p>
+          </div>
+          <div class="step">
+            <b class="num">03</b>
+            <h3>Warn — even offline</h3>
+            <p>Signed, geofenced alerts reach the people in the risk zone. And if the network goes down, the on-device AI still answers from cached data.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <div class="sec-head">
+          <span class="kicker">Roadmap</span>
+          <h2>Data first. Then a weather-only AI.</h2>
+          <p>
+            Four phases, in order — the first three build an India-specific data layer no generic
+            chatbot has; the fourth trains a specialised model on top of it.
+          </p>
+        </div>
+        <div class="road">
+          {roadmap.map((r) => (
+            <article class="phase">
+              <small>{r.phase}</small>
+              <h3>{r.title}</h3>
+              <p>{r.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="releases">
+        <div class="sec-head">
+          <span class="kicker">Releases</span>
+          <h2>Get WeatherGPT</h2>
+          <p>Live from GitHub — this section updates itself the moment a release is published.</p>
+        </div>
+        <ReleasesFeed client:load />
+      </section>
+
+      <section id="stack">
+        <div class="sec-head">
+          <span class="kicker">Under the hood</span>
+          <h2>Built with</h2>
+        </div>
+        <div class="chips">
+          {stack.map(([name, what]) => (
+            <span class="chip"><b>{name}</b> · {what}</span>
+          ))}
+        </div>
+      </section>
+
+      <section id="team">
+        <div class="sec-head">
+          <span class="kicker">Team</span>
+          <h2>Built at Vasavi College of Engineering</h2>
+          <p>A student project from Hyderabad — the city whose October 2020 floods showed exactly why this needs to exist.</p>
+        </div>
+        <div class="team">
+          {team.map((m) => (
+            <article class="card member">
+              <div class="avatar" aria-hidden="true">{m.initials}</div>
+              <h3>{m.name}</h3>
+              <p>{m.role}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div class="cta-band">
+          <h2>Help build India’s flood early-warning copilot</h2>
+          <p>
+            Star the repo, try the code, open an issue with your city’s flood story — or
+            contribute a data source we haven’t thought of. Every star tells us this matters.
+          </p>
+          <a class="btn btn-primary" href={GITHUB} target="_blank" rel="noreferrer">Star WeatherGPT on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <span>WeatherGPT — open source, built by students in Hyderabad.</span>
+        <span>
+          <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a> ·
+          <a href={`${GITHUB}/releases`} target="_blank" rel="noreferrer"> Releases</a> ·
+          <a href="#roadmap"> Roadmap</a>
+        </span>
+      </div>
+    </footer>
+    <script>
+      // Tasteful scroll reveal; skipped entirely for reduced-motion users.
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+        const els = document.querySelectorAll('.sec-head, .card, .step, .phase, .cta-band');
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        }, { threshold: 0.12 });
+        els.forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+      }
+    </script>
+  </body>
+</html>
