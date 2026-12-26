@@ -14,6 +14,8 @@ import {
   MapPin,
   Menu,
   MoonStar,
+  Pause,
+  Play,
   Plus,
   Radar,
   ShieldCheck,
@@ -25,7 +27,9 @@ import {
 import '@fontsource-variable/dm-sans'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import { github, useRelease } from './release'
+import Scenery from './Scenery'
 import './styles.css'
+import './motion.css'
 
 const scenes = [
   {
@@ -196,18 +200,11 @@ function Conditions({ scene }) {
 
 function Hero({ release }) {
   const [index, setIndex] = useState(0)
-  const change = (direction) => setIndex((index + direction + scenes.length) % scenes.length)
+  const [paused, setPaused] = useState(false)
+  const advance = (step) => setIndex((current) => (current + step + scenes.length) % scenes.length)
   return (
-    <section className="hero" id="home">
-      {scenes.map(({ image }, i) => (
-        <img
-          key={image}
-          alt=""
-          className={'landscape ' + (i === index ? 'visible' : '')}
-          src={'./' + image + '.webp'}
-          fetchPriority={i === 0 ? 'high' : 'low'}
-        />
-      ))}
+    <section className={paused ? 'hero paused' : 'hero'} id="home">
+      <Scenery scenes={scenes} index={index} />
       <div className="container hero-inner">
         <Header />
         <div className="hero-copy">
@@ -216,9 +213,10 @@ function Hero({ release }) {
             {release.tag} <span className="bar" /> {release.status} <ChevronRight size={15} />
           </a>
           <h1>
-            Weather you
-            <br />
-            can <em>talk to.</em>
+            <span>Weather you</span>{' '}
+            <span>
+              can <em>talk to.</em>
+            </span>
           </h1>
           <p>Ask WeatherGPT in your language. Get hyperlocal forecasts, rain radar, and offline guidance.</p>
           <div className="actions">
@@ -232,22 +230,34 @@ function Hero({ release }) {
         </div>
         <div className="scene-footer" role="group" aria-label="Sample weather scenes">
           <div className="controls">
-            <button className="circle glass" aria-label="Previous scene" onClick={() => change(-1)}>
+            <button className="circle glass" aria-label="Previous scene" onClick={() => advance(-1)}>
               <ArrowLeft />
             </button>
-            <button className="circle glass" aria-label="Next scene" onClick={() => change(1)}>
+            <button
+              className="circle glass playback"
+              aria-label={paused ? 'Play scenes' : 'Pause scenes'}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+            <button className="circle glass" aria-label="Next scene" onClick={() => advance(1)}>
               <ArrowRight />
             </button>
             <div className="counter" aria-hidden="true">
               <b>0{index + 1}</b>
               <span>
-                <i style={{ width: ((index + 1) * 100) / scenes.length + '%' }} />
+                <i
+                  key={index}
+                  className="progress"
+                  style={{ '--position': ((index + 1) * 100) / scenes.length + '%' }}
+                  onAnimationEnd={() => advance(1)}
+                />
               </span>
               0{scenes.length}
             </div>
           </div>
-          <div title="Sample forecast" aria-live="polite" aria-atomic="true">
-            <Conditions scene={scenes[index]} />
+          <div title="Sample forecast" aria-live={paused ? 'polite' : 'off'} aria-atomic="true">
+            <Conditions key={index} scene={scenes[index]} />
           </div>
         </div>
       </div>
@@ -278,17 +288,12 @@ function Demo() {
           ))}
         </div>
       </div>
-      <div
-        className="forecast"
-        style={{
-          backgroundImage:
-            'linear-gradient(#02162796, transparent, #04172096), url(./' + scene.image + '.webp)',
-        }}
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <Conditions scene={scene} />
-        <div className="answer">
+      <div className="forecast" aria-live="polite" aria-atomic="true">
+        {scenes.map(({ image }, i) => (
+          <img key={image} className={i === index ? 'visible' : ''} src={'./' + image + '.webp'} alt="" />
+        ))}
+        <Conditions key={scene.place} scene={scene} />
+        <div className="answer" key={scene.image}>
           <strong>
             <Sparkles size={18} /> WeatherGPT
           </strong>

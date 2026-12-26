@@ -49,3 +49,38 @@ for (const width of [320, 390, 768, 1280, 1440]) {
     await expect(page.locator('header')).toBeInViewport()
   })
 }
+
+test('reduced motion keeps manual scene navigation without autoplay', async ({ page }) => {
+  await page.route(api, (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByLabel('Pause scenes')).toBeHidden()
+  await expect(page.locator('.progress')).toHaveCSS('animation-name', 'none')
+  await page.getByLabel('Next scene').click()
+  await expect(page.locator('.scene-footer')).toContainText('Munnar')
+  await expect(page.locator('.scenery')).toHaveCSS('translate', 'none')
+})
+
+for (const width of [390, 1280]) {
+  test('parallax, pause and automatic scene change at ' + width + 'px', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width, height: 800 })
+    await page.route(api, (route) => route.abort())
+    await page.goto('/')
+    await page.getByLabel('Pause scenes').click()
+    await expect(page.locator('.progress')).toHaveCSS('animation-play-state', 'paused')
+    await expect(page.locator('.flock')).toHaveCSS('animation-play-state', 'paused')
+    await page.getByLabel('Play scenes').click()
+    await expect(page.locator('.progress')).toHaveCSS('animation-play-state', 'running')
+    // Advance the actual CSS clock without waiting twelve seconds.
+    await page.locator('.progress').evaluate((el) => el.getAnimations()[0].finish())
+    await expect(page.locator('.scene-footer')).toContainText('Munnar')
+    await page.evaluate(() => window.scrollTo({ top: 320, behavior: 'instant' }))
+    await expect(page.locator('.scenery')).not.toHaveCSS('translate', '0px')
+    await expect
+      .poll(() => page.locator('.scenery').evaluate((el) => el.getBoundingClientRect().top))
+      .toBeGreaterThan(-250)
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
+    await expect(page.locator('.progress')).toHaveCSS('animation-play-state', 'paused')
+    await expect(page.locator('.features article').first()).toHaveCSS('opacity', '1')
+  })
+}

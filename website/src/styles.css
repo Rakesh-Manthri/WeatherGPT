@@ -14,17 +14,23 @@ button { font: inherit; color: inherit; background: none; padding: 0; border: 0;
 svg { flex-shrink: 0; vertical-align: middle }
 :focus-visible { outline: 3px solid #e78d48; outline-offset: 5px }
 .container { width: min(86%, 1340px); margin-inline: auto }
-.hero { position: relative; isolation: isolate; color: white; background: #102e3d }
-.landscape, .hero::before {
+.hero { position: relative; isolation: isolate; overflow: clip; color: white; background: #102e3d }
+.scenery, .scene, .landscape, .hero::before, .forecast > img, .forecast::before {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% 60%;
-  z-index: -2;
-  opacity: 0;
-  transition: opacity .65s;
+}
+.scenery, .forecast > img { z-index: -2 }
+.landscape { object-position: 62% 60% }
+.scene, .forecast > img { opacity: 0; transition: opacity .85s ease-in-out }
+.scene.visible, .forecast > img.visible { opacity: 1 }
+.forecast > img { object-position: 70% center }
+.forecast::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(#02162796, transparent, #04172096);
 }
 .hero::before {
   content: '';
@@ -34,7 +40,7 @@ svg { flex-shrink: 0; vertical-align: middle }
     linear-gradient(90deg, #03192588, #04182766 36%, transparent 68%),
     linear-gradient(#001c3261, transparent 32%, transparent 62%, #040f15a6);
 }
-.visible { opacity: 1 }
+
 .hero-inner { min-height: max(720px, 100svh); display: flex; flex-direction: column }
 header, nav, .brand, .button, .actions, .circle, .version, .scene-footer, .controls, .counter,
 .conditions, .conditions strong, .prompts button, .answer strong, .release a, .release div,
@@ -121,7 +127,10 @@ h3 { font-size: 25px; font-weight: 550; letter-spacing: -.045em }
 .prompts button[aria-pressed=true] { background: #143949; color: white }
 .forecast {
   border-radius: 30px;
-  background: #173847 70% center / cover;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #173847;
   min-height: 540px;
   padding: 38px;
   color: white;
@@ -197,9 +206,9 @@ footer > a { gap: 8px }
   .actions svg { width: 17px }
   .actions .glass { background: #0b24384d }
   .scene-footer { padding: 0 0 34px }
-  .controls { gap: 8px }
+  .controls { gap: 4px }
   .controls .circle { width: 41px; height: 41px }
-  .counter { display: none }
+  .scene-footer .conditions > svg { display: none }
   .conditions { gap: 8px }
   .conditions > svg { width: 32px }
   .conditions .temp { font-size: 29px }
@@ -219,13 +228,20 @@ footer > a { gap: 8px }
   footer { flex-wrap: wrap; font-size: 14px }
   footer span { order: 1; width: 100% }
 }
+@media (max-width: 740px) {
+  .counter { position: absolute; inset: auto 6% 16px; margin: 0; font-size: 0; gap: 0 }
+  .counter span { width: 100%; height: 1px }
+
+}
 @media (max-width: 374px) {
   .actions .button { padding: 0 10px }
-  .scene-footer .conditions > svg, .conditions strong svg { display: none }
+  .conditions strong svg { display: none }
   .scene-footer .temp { font-size: 24px }
   .conditions div { padding-left: 7px }
-  .controls { gap: 5px }
-  .controls .circle { width: 37px; height: 37px }
+  .controls { gap: 3px }
+  .controls .circle { width: 36px; height: 36px }
+  .scene-footer .conditions { gap: 3px }
+  .scene-footer .playback { border: 0; background: transparent; width: 30px }
   .hero-copy { padding-bottom: 55px }
   .conditions strong { font-size: 12px }
 }
