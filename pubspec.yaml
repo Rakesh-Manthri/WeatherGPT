@@ -77,7 +77,17 @@ flutter:
 
   assets:
     - assets/logo.png
+    - assets/fonts/DMSans-OFL.txt
+    - assets/fonts/SourceSerif4-OFL.txt
     - .env
+
+  fonts:
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf
+    - family: Source Serif
+      fonts:
+        - asset: assets/fonts/SourceSerif4.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -5,6 +5,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../models/chat_message.dart';
 import 'panchangam_weather_card.dart';
 import 'weather_card_bubble.dart';
+import 'chat_style.dart';
 import 'weather_map_bubble.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -86,7 +87,10 @@ class MessageBubble extends StatelessWidget {
                 ),
                 if (isUser && onEditTap != null)
                   ListTile(
-                    leading: const Icon(Icons.edit_outlined, color: Color(0xFF1C1C1E)),
+                    leading: const Icon(
+                      Icons.edit_outlined,
+                      color: Color(0xFF1C1C1E),
+                    ),
                     title: const Text('Edit Message'),
                     subtitle: const Text('Modify this message and resend'),
                     onTap: () {
@@ -95,9 +99,14 @@ class MessageBubble extends StatelessWidget {
                     },
                   ),
                 ListTile(
-                  leading: const Icon(Icons.copy_rounded, color: Color(0xFF1C1C1E)),
+                  leading: const Icon(
+                    Icons.copy_rounded,
+                    color: Color(0xFF1C1C1E),
+                  ),
                   title: const Text('Copy to Clipboard'),
-                  subtitle: Text(isUser ? 'Copy query text' : 'Copy formatted response'),
+                  subtitle: Text(
+                    isUser ? 'Copy query text' : 'Copy formatted response',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     if (onCopyTap != null) {
@@ -115,7 +124,10 @@ class MessageBubble extends StatelessWidget {
                 ),
                 if (!isUser && onRetryTap != null)
                   ListTile(
-                    leading: const Icon(Icons.refresh_rounded, color: Color(0xFF1A73E8)),
+                    leading: const Icon(
+                      Icons.refresh_rounded,
+                      color: Color(0xFF1A73E8),
+                    ),
                     title: const Text('Retry Response'),
                     subtitle: const Text('Regenerate response from model'),
                     onTap: () {
@@ -126,8 +138,12 @@ class MessageBubble extends StatelessWidget {
                 if (!isUser && onSpeakTap != null)
                   ListTile(
                     leading: Icon(
-                      isSpeaking ? Icons.stop_circle_outlined : Icons.volume_up_rounded,
-                      color: isSpeaking ? const Color(0xFFD93025) : const Color(0xFF1C1C1E),
+                      isSpeaking
+                          ? Icons.stop_circle_outlined
+                          : Icons.volume_up_rounded,
+                      color: isSpeaking
+                          ? const Color(0xFFD93025)
+                          : const Color(0xFF1C1C1E),
                     ),
                     title: Text(isSpeaking ? 'Stop Speaking' : 'Read Aloud'),
                     subtitle: Text(
@@ -164,7 +180,8 @@ class MessageBubble extends StatelessWidget {
         : null;
     final hasMap = !isUser && message.showMapBubble && hasWeatherData;
     final hasCard = hasWeatherTelemetry || panchangamData != null || hasMap;
-    final showActionRow = !isUser &&
+    final showActionRow =
+        !isUser &&
         displayContent.isNotEmpty &&
         (onCopyTap != null || onRetryTap != null || onSpeakTap != null);
 
@@ -173,45 +190,58 @@ class MessageBubble extends StatelessWidget {
       child: GestureDetector(
         onLongPress: () => _showMessageActionSheet(context),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: hasCard
-              ? const EdgeInsets.all(12)
-              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: isUser ? const Color(0xFF1C1C1E) : Colors.white,
-            borderRadius: BorderRadius.circular(20).copyWith(
-              bottomRight: isUser ? const Radius.circular(4) : null,
-              bottomLeft: !isUser ? const Radius.circular(4) : null,
-            ),
-            boxShadow: !isUser
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      offset: const Offset(0, 2),
-                      blurRadius: 8,
-                    ),
-                  ]
-                : null,
-          ),
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * (hasCard ? 0.92 : 0.85),
-          ),
+          margin: const EdgeInsets.only(bottom: 22),
+          padding: isUser
+              ? const EdgeInsets.symmetric(horizontal: 17, vertical: 12)
+              : EdgeInsets.zero,
+          decoration: isUser
+              ? BoxDecoration(
+                  color: const Color(0xFFECEDE8),
+                  borderRadius: BorderRadius.circular(20),
+                )
+              : null,
+          constraints: isUser
+              ? BoxConstraints(
+                  maxWidth:
+                      MediaQuery.sizeOf(context).width.clamp(0, 780) * .79,
+                )
+              : null,
           child: isUser
               ? Text(
                   message.text,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15.5,
-                    height: 1.4,
+                    color: ChatStyle.ink,
+                    fontSize: 16,
+                    height: 1.45,
                   ),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          WeatherMark(size: 25),
+                          SizedBox(width: 9),
+                          Text(
+                            'Weather GPT',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              letterSpacing: -.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     if (message.isOfflineEdgeAi)
                       Container(
                         margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFF8E1),
                           borderRadius: BorderRadius.circular(12),
@@ -226,12 +256,14 @@ class MessageBubble extends StatelessWidget {
                               color: Color(0xFFF57C00),
                             ),
                             const SizedBox(width: 5),
-                            Text(
-                              'Offline Edge AI${message.offlineCacheAge != null ? ' • ${message.offlineCacheAge}' : ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFE65100),
+                            Flexible(
+                              child: Text(
+                                'Offline Edge AI${message.offlineCacheAge != null ? ' • ${message.offlineCacheAge}' : ''}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFE65100),
+                                ),
                               ),
                             ),
                           ],
@@ -248,9 +280,7 @@ class MessageBubble extends StatelessWidget {
                         onViewMap: onViewMap,
                       ),
                     if (panchangamData != null)
-                      PanchangamWeatherCard(
-                        panchangamData: panchangamData,
-                      ),
+                      PanchangamWeatherCard(panchangamData: panchangamData),
                     if (displayContent.isNotEmpty)
                       Padding(
                         padding: EdgeInsets.only(
@@ -264,21 +294,22 @@ class MessageBubble extends StatelessWidget {
                           styleSheet: MarkdownStyleSheet(
                             p: const TextStyle(
                               color: Color(0xFF1C1C1E),
-                              fontSize: 15.0,
-                              height: 1.45,
+                              fontFamily: 'DM Sans',
+                              fontSize: 16,
+                              height: 1.55,
                             ),
                             h1: const TextStyle(
                               color: Color(0xFF1C1C1E),
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              fontFamily: 'serif',
+                              fontFamily: 'Source Serif',
                               height: 1.3,
                             ),
                             h2: const TextStyle(
                               color: Color(0xFF1C1C1E),
                               fontSize: 16.5,
                               fontWeight: FontWeight.bold,
-                              fontFamily: 'serif',
+                              fontFamily: 'Source Serif',
                               height: 1.3,
                             ),
                             h3: const TextStyle(
@@ -303,7 +334,9 @@ class MessageBubble extends StatelessWidget {
                             codeblockDecoration: BoxDecoration(
                               color: const Color(0xFFF1F3F4),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFE0E0E0)),
+                              border: Border.all(
+                                color: const Color(0xFFE0E0E0),
+                              ),
                             ),
                           ),
                         ),
@@ -315,8 +348,8 @@ class MessageBubble extends StatelessWidget {
                           left: hasCard ? 4 : 0,
                           right: hasCard ? 4 : 0,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        child: Wrap(
+                          spacing: 12,
                           children: [
                             if (onCopyTap != null)
                               _BubbleActionButton(
@@ -325,7 +358,6 @@ class MessageBubble extends StatelessWidget {
                                 onTap: onCopyTap!,
                               ),
                             if (onRetryTap != null) ...[
-                              const SizedBox(width: 6),
                               _BubbleActionButton(
                                 icon: Icons.refresh_rounded,
                                 label: 'Retry',
@@ -333,7 +365,6 @@ class MessageBubble extends StatelessWidget {
                               ),
                             ],
                             if (onSpeakTap != null) ...[
-                              const SizedBox(width: 6),
                               _BubbleActionButton(
                                 icon: isSpeaking
                                     ? Icons.stop_circle_outlined
@@ -341,8 +372,8 @@ class MessageBubble extends StatelessWidget {
                                 label: isSpeaking
                                     ? 'Stop'
                                     : (message.detectedLanguage != null
-                                        ? 'Listen (${message.detectedLanguage})'
-                                        : 'Listen'),
+                                          ? 'Listen (${message.detectedLanguage})'
+                                          : 'Listen'),
                                 isActive: isSpeaking,
                                 onTap: onSpeakTap!,
                               ),
@@ -373,35 +404,19 @@ class _BubbleActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFE8F1FC) : const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: isActive ? const Color(0xFF1A73E8) : const Color(0xFF5F6368),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: isActive ? const Color(0xFF1A73E8) : const Color(0xFF5F6368),
-              ),
-            ),
-          ],
+    return TextButton.icon(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        foregroundColor: isActive ? ChatStyle.teal : ChatStyle.muted,
+        textStyle: const TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
         ),
       ),
+      icon: Icon(icon, size: 17),
+      label: Text(label),
     );
   }
 }
