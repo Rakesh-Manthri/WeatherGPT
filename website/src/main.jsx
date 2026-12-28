@@ -29,6 +29,7 @@ import { github, useRelease } from './release'
 import Scenery from './Scenery'
 import './styles.css'
 import './motion.css'
+import AppTour from './AppTour'
 
 const scenes = [
   {
@@ -67,7 +68,7 @@ const features = [
   [
     ThermometerSun,
     'Hyperlocal forecasts',
-    'See how elevation and terrain shape the forecast near you. Follow hourly temperatures, wind and air quality in one view.',
+    'Check what it feels like outside, follow hourly changes in temperature and wind, and see the five-day outlook for your city.',
   ],
   [
     AudioLines,
@@ -77,7 +78,7 @@ const features = [
   [
     Radar,
     'Radar, Bhuvan GIS & lakes',
-    'Watch rain radar move across the map, overlay Telangana LULC and slope layers, and inspect 9 mapped Hyderabad lakes for flood risk.',
+    'Follow the rain on radar. Explore land cover and slope on Bhuvan GIS maps of Telangana and check flood risk around nine Hyderabad lakes.',
   ],
   [
     WifiOff,
@@ -87,12 +88,12 @@ const features = [
   [
     CloudRain,
     'Historical rain baselines',
-    '45 years of ERA5 rainfall data (1981–2025) across 10 Telangana districts calibrate advisory, warning and critical alert thresholds.',
+    'How unusual is today’s rain? WeatherGPT uses 45 years of ERA5 records to set rainfall alert thresholds for 10 Telangana districts.',
   ],
   [
     ShieldCheck,
     'Panchangam & verified alerts',
-    'Compare rain forecasts with local Panchangam timings and check cryptographic signatures on hazard alerts for your area.',
+    'Compare rain forecasts with local Panchangam timings. WeatherGPT checks digital signatures on hazard alerts for your area.',
   ],
 ]
 
@@ -110,7 +111,11 @@ const questions = [
   ],
   [
     'Are the forecasts on this page live?',
-    'The landscapes and conversations here are illustrations with sample data. The app uses Open-Meteo (including 1981–2025 ERA5 rainfall baselines capped to IMD classes), public Bhuvan GIS land-use and slope layers, and WeatherNext 3 when configured. For emergency decisions, follow official local warnings.',
+    'The scenes, conversations and app tour use sample data. In the app, forecasts come from Open-Meteo or WeatherNext 3 when configured. For emergencies, follow official local warnings.',
+  ],
+  [
+    'Where are my conversations saved?',
+    'As a guest, you can search and pin chats saved on your device. Sign in to sync across devices. To leave a question out of your history, turn on incognito mode before you send it.',
   ],
   [
     'How can I contribute?',
@@ -125,14 +130,11 @@ const questions = [
 function Brand() {
   return (
     <a href="#home" className="brand" aria-label="WeatherGPT home">
-      <svg width="43" height="38" viewBox="0 0 46 38" fill="none" aria-hidden="true">
-        <path
-          d="M30 18.5a11.8 11.8 0 0 0-23-1.4A7.8 7.8 0 0 0 10.5 32H34a8.2 8.2 0 1 0-5.1-14.6"
-          stroke="currentColor"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <path d="M36 0Q37 7.5 44.5 8.5Q37 9.5 36 17Q35 9.5 27.5 8.5Q35 7.5 36 0" fill="currentColor" />
+      <svg width="43" height="38" viewBox="0 0 64 54" fill="none" stroke="currentColor"
+        strokeWidth="3.5" strokeLinecap="round" aria-hidden="true">
+        <path d="M17 30a15 15 0 0 1 30 0" />
+        <path d="M5 30h6m-4-10 6 2M13 11l5 5m4-11 2 6m8-8v6m10-4-2 6m11 0-5 5m11 4-6 2m8 8h-6" />
+        <path d="M3 37c23-7 35 7 58 0M9 44c18-7 29 7 46 0M15 51c12-6 22 6 34 0" />
       </svg>
       WeatherGPT
     </a>
@@ -168,6 +170,7 @@ function Header() {
       <nav id="navigation" className={open ? 'open' : ''} onClick={() => setOpen(false)}>
         <a href="#features">Features</a>
         <a href="#demo">How it works</a>
+        <a href="#app">App tour</a>
         <a href="#releases">Releases</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -217,10 +220,10 @@ function Hero({ release }) {
               can <em>talk to.</em>
             </span>
           </h1>
-          <p>Ask WeatherGPT in your language. Get hyperlocal forecasts, rain radar, and offline guidance.</p>
+          <p>Ask when the rain will stop, check the radar and plan your day in one of seven languages.</p>
           <div className="actions">
-            <a className="button" href="#features">
-              Explore features <ArrowDown size={19} />
+            <a className="button" href="#app">
+              Explore the app <ArrowDown size={19} />
             </a>
             <a className="button glass" href="#demo">
               <AudioLines size={21} /> Try the demo
@@ -313,7 +316,7 @@ function Releases({ release }) {
           <h2>
             Follow the <em>build.</em>
           </h2>
-          <p>Explore the code, try the Flutter app locally, or help shape the next version of WeatherGPT.</p>
+          <p>Explore the Flutter app and FastAPI backend. The latest source includes Bhuvan GIS maps and rainfall thresholds based on 45 years of ERA5 records.</p>
           <a className="button" href={github}>
             <GithubIcon /> View on GitHub <ArrowUpRight size={18} />
           </a>
@@ -326,10 +329,8 @@ function Releases({ release }) {
           <h3>WeatherGPT {release.tag}</h3>
           {release.tag === 'v1.0.0' && (
             <p>
-              This pre-release improves offline startup, connects weather chat to local alerts and fixes how
-              the app recognizes weather questions. Newer changes on <code>master</code> add the redesigned
-              chat interface, Bhuvan GIS overlays, 9 Hyderabad lake polygons and 45-year ERA5 rainfall
-              thresholds.
+              This pre-release improves offline startup, connects chat to local alerts and recognizes more
+              weather questions. The app tour previews interface changes made after this release.
             </p>
           )}
           <p>
@@ -344,39 +345,6 @@ function Releases({ release }) {
             All releases <ArrowUpRight size={18} />
           </a>
         </article>
-      </div>
-    </section>
-  )
-}
-
-function AppPreview() {
-  return (
-    <section id="app" className="container section">
-      <span className="label">Inside the app</span>
-      <h2>
-        Calm by <em>design.</em>
-      </h2>
-      <p className="app-intro">
-        Captured from the Flutter app with sample weather data for Hyderabad — a focused search screen and
-        conversational forecast cards built for quick decisions.
-      </p>
-      <div className="app-grid">
-        <figure className="app-shot">
-          <img
-            src="./app-home.png"
-            alt="WeatherGPT Ask screen with a centered composer, language picker and suggested weather questions"
-            loading="lazy"
-          />
-          <figcaption>Classic Ask screen with dictation, language selector and suggested prompts.</figcaption>
-        </figure>
-        <figure className="app-shot">
-          <img
-            src="./app-chat.png"
-            alt="WeatherGPT conversation showing a Hyderabad hourly forecast card, radar shortcut and follow-up field"
-            loading="lazy"
-          />
-          <figcaption>Conversational forecast card with hourly outlook, radar shortcut and follow-up bar.</figcaption>
-        </figure>
       </div>
     </section>
   )
@@ -404,7 +372,7 @@ function App() {
           </div>
         </section>
         <Demo />
-        <AppPreview />
+        <AppTour />
         <Releases release={release} />
         <section id="faq" className="container section split">
           <div>

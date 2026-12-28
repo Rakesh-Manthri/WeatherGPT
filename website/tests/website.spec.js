@@ -43,12 +43,54 @@ test('displays Bhuvan GIS, ERA5 baselines and app screenshots', async ({ page })
   await page.goto('/')
   await expect(page.locator('#features')).toContainText('Bhuvan GIS')
   await expect(page.locator('#features')).toContainText('ERA5')
-  const imgs = page.locator('#app img')
-  await expect(imgs).toHaveCount(2)
-  for (let i = 0; i < 2; i++) {
-    await imgs.nth(i).scrollIntoViewIfNeeded()
-    await expect.poll(() => imgs.nth(i).evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+  await page.getByRole('link', { name: 'Explore the app' }).click()
+  const screen = page.locator('#app .phone')
+  for (const [label, id] of Object.entries({
+    Ask: 'home', Chat: 'chat', Weather: 'weather', History: 'history', News: 'news', Offline: 'settings',
+  })) {
+    const choice = page.locator('.tour-choices').getByRole('button', { name: label })
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    await expect(screen).toHaveAttribute('src', './app-' + id + '.png')
+    await screen.evaluate((el) => el.decode())
+    expect(await screen.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
   }
+})
+
+test('tour supports keyboard selection, full-size viewing and focus return', async ({ page }) => {
+  await page.route(api, (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('link', { name: 'App tour' }).click()
+  const choices = page.locator('.tour-choices')
+  await choices.getByText('Ask').focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(choices.getByText('Offline')).toBeFocused()
+  await page.getByRole('button', { name: 'Enlarge Offline screenshot' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(dialog.locator('img')).toHaveAttribute('src', './app-home.png')
+  await dialog.getByRole('button', { name: 'Next app screen' }).click()
+  await expect(dialog.locator('img')).toHaveAttribute('src', './app-chat.png')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Enlarge Chat screenshot' })).toBeFocused()
+})
+
+test('swipes change screens without interrupting a vertical scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route(api, (route) => route.abort())
+  await page.goto('/')
+  const stage = page.locator('.tour-stage')
+  const screen = stage.locator('.phone')
+  const touch = { identifier: 1, clientX: 260, clientY: 240 }
+  await stage.dispatchEvent('touchstart', { touches: [touch] })
+  await stage.dispatchEvent('touchend', { changedTouches: [{ ...touch, clientX: 180, clientY: 460 }] })
+  await expect(screen).toHaveAttribute('src', './app-home.png')
+  await stage.dispatchEvent('touchstart', { touches: [touch] })
+  await stage.dispatchEvent('touchend', { changedTouches: [{ ...touch, clientX: 120 }] })
+  await expect(screen).toHaveAttribute('src', './app-chat.png')
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 for (const width of [320, 390, 768, 1280, 1440]) {

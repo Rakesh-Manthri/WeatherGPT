@@ -1,0 +1,132 @@
+#app { background: #e9efed }
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 8%;
+}
+.tour-copy { max-width: 540px }
+.tour-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 36px 0;
+}
+.tour-choices button, .tour-controls, .tour-controls span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.tour-choices button {
+  font-size: 15px;
+  font-weight: 550;
+  border-radius: 14px;
+  border: 1px solid var(--hairline);
+  padding: 15px 0;
+  background: #ffffff6b;
+}
+.tour-choices button:hover, .tour-controls button:hover { border-color: currentColor }
+.tour-choices button[aria-pressed=true] { color: white; background: #143949 }
+.tour-description { min-height: 10em }
+.tour-description p { margin-top: 10px }
+.tour-controls { justify-content: flex-start; gap: 18px; margin-top: 14px }
+.tour-controls button { border: 1px solid var(--hairline) }
+.tour-controls span { font-size: 14px; font-variant-numeric: tabular-nums }
+.tour-controls i { width: 40px; height: 1px; background: currentColor; opacity: .45 }
+.tour-stage {
+  margin: 0;
+  position: relative;
+  border-radius: 32px;
+  isolation: isolate;
+  overflow: hidden;
+  background: #193d49;
+  color: white;
+}
+.tour-backdrop, .tour-stage::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.tour-stage::before {
+  content: '';
+  background: linear-gradient(#0c263339, transparent 50%, #021823c9);
+  z-index: -1;
+}
+.tour-zoom { display: block; width: 100%; cursor: zoom-in; padding: 42px 0 58px }
+.tour-zoom:focus-visible { outline-offset: -6px; border-radius: inherit }
+.tour-zoom span { position: absolute; right: 18px; top: 18px; background: #0819274d }
+.phone {
+  display: block;
+  margin: auto;
+  width: min(62%, clamp(236px, 20vw, 296px));
+  height: auto;
+  background: #fafaf7;
+  border: 6px solid #122329;
+  border-radius: 30px;
+  box-shadow: 0 0 0 1px #ffffff9c, 0 20px 48px #0318216b;
+}
+.tour-stage figcaption {
+  position: absolute;
+  inset: auto 0 20px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: .025em;
+  pointer-events: none;
+}
+body:has(.tour-viewer[open]) { overflow: hidden }
+.tour-viewer {
+  border: none;
+  background: transparent;
+  color: white;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+}
+.tour-viewer[open], .viewer-content { display: grid; place-items: center }
+.tour-viewer::backdrop { background: #03151ef2 }
+.close-tour { position: absolute; top: 14px; right: 14px }
+.viewer-content { gap: 10px }
+.viewer-content img { display: block; height: min(calc(100dvh - 136px), 188vw); border-radius: 18px }
+.viewer-content .tour-controls { margin: 0 }
+.viewer-content button { border: var(--glass-border) }
+
+@media (max-width: 1100px) {
+  .tour { gap: 5% }
+  .tour-choices { gap: 7px }
+  .tour-choices button { font-size: 14px; gap: 6px }
+  .tour-zoom span { right: 12px; top: 12px; width: 40px; height: 40px }
+}
+@media (max-width: 850px) {
+  .tour { grid-template-columns: 1fr; gap: 20px; max-width: 570px }
+  .tour-copy { display: contents }
+  .tour-copy .label { margin: 0 0 -10px }
+  .tour-choices { margin: 0 }
+  .tour-description { min-height: 8.7em }
+  .tour-stage { grid-row: 5 }
+  .tour-copy .tour-controls { justify-content: center; margin-top: 0 }
+  .tour-description h3 { font-size: 22px }
+  .tour-zoom { padding: 28px 0 48px }
+  .tour-stage figcaption { bottom: 16px; font-size: 12px }
+  .viewer-content { margin-top: 44px }
+  .viewer-content img { height: min(calc(100dvh - 184px), 194vw) }
+}
+@media (max-width: 450px) {
+  .tour h2 { font-size: min(12.8vw, 50px) }
+  .tour { padding-block: 46px }
+  .tour-choices button { flex-direction: column; padding: 10px 0; font-size: 13px }
+  .tour-zoom span { width: 34px; height: 34px; right: 9px; top: 10px }
+  .tour-zoom span svg { width: 17px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-choices button { transition: color .2s, background .2s, border-color .2s }
+  .tour-backdrop { animation: fade-in .5s ease-out }
+  .tour-description > div, .phone { animation: arrive .38s ease-out }
+  .phone { transition: scale .35s }
+  .tour-zoom:hover .phone { scale: 1.025 }
+}
