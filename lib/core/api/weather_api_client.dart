@@ -584,4 +584,137 @@ class WeatherApiClient {
       'stations': stations,
     };
   }
+
+  /// Resolves the best available API base URL (ending with `/api`) for tile URL templates.
+  String get activeApiBaseUrl => _resolvedBaseUrl ?? _candidateUrls.first;
+
+  /// Builds the XYZ raster tile proxy URL template served by our FastAPI Bhuvan proxy.
+  String buildBhuvanTileUrlTemplate(String layerId, {String? baseUrlOverride}) {
+    final base = (baseUrlOverride ?? activeApiBaseUrl).replaceAll(RegExp(r'/+$'), '');
+    return '$base/gis/bhuvan/tiles/$layerId/{z}/{x}/{y}.png';
+  }
+
+  /// Fetches the Phase A Bhuvan WMS layer catalog and legends from FastAPI backend.
+  Future<Map<String, dynamic>> getBhuvanLayers() async {
+    if (!forceOfflineMode) {
+      final urls = <String>[
+        ?_resolvedBaseUrl,
+        ..._candidateUrls.where((u) => u != _resolvedBaseUrl),
+      ];
+      for (final baseUrl in urls) {
+        try {
+          final isRender = baseUrl.contains('onrender.com');
+          final dio = _createDio(
+            baseUrl,
+            timeoutSeconds: isRender ? 6 : 2,
+            receiveTimeoutSeconds: 6,
+          );
+          final res = await dio.get('/gis/bhuvan/layers');
+          if (res.statusCode == 200 && res.data is Map) {
+            _resolvedBaseUrl = baseUrl;
+            return Map<String, dynamic>.from(res.data as Map);
+          }
+        } catch (_) {
+          // Try next candidate
+        }
+      }
+    }
+
+    // Fallback metadata matching verified Phase A layers so UI stays inspectable offline
+    return {
+      'enabled': false,
+      'offline_fallback': true,
+      'attribution': 'ISRO/NRSC Bhuvan (SISDP v2 / SDV)',
+      'layers': [
+        {
+          'id': 'hyderabad_lulc',
+          'title': 'Hyderabad LULC (1:10k)',
+          'category': 'land_cover',
+          'default_enabled': true,
+          'default_opacity': 0.60,
+          'bounds': {'min_lon': 78.30, 'min_lat': 17.25, 'max_lon': 78.65, 'max_lat': 17.55},
+          'attribution': 'ISRO/NRSC Bhuvan — SISDP v2',
+          'legend': [
+            {'label': 'Built Up (Urban)', 'color': '#FF0000'},
+            {'label': 'Peri-Urban / Rural', 'color': '#FF7F7F'},
+            {'label': 'Agriculture', 'color': '#FFFF73'},
+            {'label': 'Forest / Green', 'color': '#50BB3E'},
+            {'label': 'Wetland / Waterlogged', 'color': '#009999'},
+            {'label': 'Lakes / Tanks', 'color': '#3399FF'},
+          ],
+        },
+        {
+          'id': 'ts_slope',
+          'title': 'Telangana Slope (%)',
+          'category': 'terrain',
+          'default_enabled': false,
+          'default_opacity': 0.55,
+          'bounds': {'min_lon': 77.20, 'min_lat': 15.80, 'max_lon': 81.35, 'max_lat': 19.95},
+          'attribution': 'ISRO/NRSC Bhuvan — SDV',
+          'legend': [
+            {'label': '0–1% (Level)', 'color': '#38A800'},
+            {'label': '1–3% (Very Gentle)', 'color': '#6FC400'},
+            {'label': '3–8% (Gentle)', 'color': '#B0E000'},
+            {'label': '8–15% (Moderate)', 'color': '#FFFF00'},
+            {'label': '15–30% (Mod. Steep)', 'color': '#FFAA00'},
+            {'label': '>30% (Steep)', 'color': '#FF5500'},
+          ],
+        },
+        {
+          'id': 'ts_mandal_boundaries',
+          'title': 'Telangana Mandal Boundaries',
+          'category': 'boundary',
+          'default_enabled': true,
+          'default_opacity': 0.75,
+          'bounds': {'min_lon': 77.20, 'min_lat': 15.80, 'max_lon': 81.35, 'max_lat': 19.95},
+          'attribution': 'ISRO/NRSC Bhuvan — SDV',
+          'legend': [],
+        },
+      ],
+    };
+  }
+
+  /// Fetches Bhuvan built-up land cover + low-slope flood vulnerability for a coordinate.
+  Future<Map<String, dynamic>> getBhuvanVulnerability({
+    required double lat,
+    required double lon,
+  }) async {
+    if (!forceOfflineMode) {
+      final urls = <String>[
+        ?_resolvedBaseUrl,
+        ..._candidateUrls.where((u) => u != _resolvedBaseUrl),
+      ];
+      for (final baseUrl in urls) {
+        try {
+          final isRender = baseUrl.contains('onrender.com');
+          final dio = _createDio(
+            baseUrl,
+            timeoutSeconds: isRender ? 8 : 3,
+            receiveTimeoutSeconds: 10,
+          );
+          final res = await dio.get(
+            '/gis/bhuvan/vulnerability',
+            queryParameters: {'lat': lat, 'lon': lon},
+          );
+          if (res.statusCode == 200 && res.data is Map) {
+            _resolvedBaseUrl = baseUrl;
+            return Map<String, dynamic>.from(res.data as Map);
+          }
+        } catch (_) {
+          // Try next candidate
+        }
+      }
+    }
+
+    return {
+      'location': {'lat': lat, 'lon': lon},
+      'score': null,
+      'level': 'UNKNOWN',
+      'summary': 'Connect to the WeatherGPT FastAPI backend to inspect live Bhuvan LULC & slope data.',
+      'reasons': <String>[],
+      'sources': <String>[],
+      'attribution': 'ISRO/NRSC Bhuvan (SISDP v2 / SDV)',
+      'offline_fallback': true,
+    };
+  }
 }

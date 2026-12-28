@@ -6,6 +6,7 @@ from .earth_engine_service import earth_engine_service
 from .weathernext_service import weathernext_service
 from .spatial_downscaling import spatial_downscaling_engine
 from .panchangam_service import panchangam_service
+from .bhuvan_service import bhuvan_service
 import asyncio
 
 def _resolve_location_with_name(location: str) -> tuple[float, float, str] | None:
@@ -164,6 +165,23 @@ def get_panchangam_weather_fusion(
     except Exception as exc:
         return f"Panchangam + Weather fusion error: {exc}"
 
+def get_terrain_vulnerability(location: str) -> str:
+    """
+    Evaluates built-up land cover and terrain slope waterlogging/flood vulnerability
+    using ISRO/NRSC Bhuvan SISDP v2 LULC (Hyderabad) and Telangana slope WMS layers,
+    with Earth Engine fallback when available.
+    Input: city name, neighborhood, or 'latitude,longitude' (e.g. '17.385,78.4867' or 'Hyderabad').
+    """
+    try:
+        resolved = _resolve_location_with_name(location)
+        if resolved is None:
+            return f"Could not resolve coordinates for '{location}' to evaluate terrain vulnerability."
+        lat, lon, _ = resolved
+        vuln = bhuvan_service.get_flood_vulnerability_sync(lat, lon)
+        return bhuvan_service.format_for_ai(vuln)
+    except Exception as exc:
+        return f"Unable to compute Bhuvan terrain vulnerability for {location}: {exc}"
+
 # --- Agent Setup ---
 
 class WeatherAIAgent:
@@ -177,6 +195,7 @@ class WeatherAIAgent:
             get_weathernext_forecast,
             get_hyperlocal_downscaled_forecast,
             get_panchangam_weather_fusion,
+            get_terrain_vulnerability,
         ]
         self.primary_model = 'gemini-3.5-flash-lite'
         self.fallback_model = 'gemini-3.5-flash'
@@ -201,8 +220,10 @@ class WeatherAIAgent:
                 tools=self.tools,
                 system_instruction=(
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
-                    "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation) "
+                    "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation), "
+                    "ISRO/NRSC Bhuvan Phase A LULC & Telangana slope flood-vulnerability signals, "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
+                    "When [Bhuvan Terrain & LULC Vulnerability ...] context is present or flood/waterlogging risk is asked, cite the land-cover class, slope band, risk level, and ISRO/NRSC Bhuvan source explicitly. "
                     "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "
                     "When [Live Meteorological Telemetry for user's current GPS location ...] is present without a [Requested Target Location], "
                     "only use those readings if the user is asking about their current/local weather; if the user mentions ANY specific city, town, or place "

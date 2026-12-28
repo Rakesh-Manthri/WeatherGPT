@@ -8,6 +8,7 @@ from ..services.spatial_downscaling import spatial_downscaling_engine
 from ..services.panchangam_service import is_panchangam_query, panchangam_service
 from ..services.weathernext_service import weathernext_service
 from ..services.indic_voice_service import indic_voice_service
+from ..services.bhuvan_service import bhuvan_service, is_flood_or_terrain_query
 from ..middleware.guardrails import LLMGuardrails
 
 router = APIRouter()
@@ -204,7 +205,21 @@ async def chat_completions(req: ChatRequest):
         except Exception as e:
             print(f"Error computing Panchangam fusion: {e}")
 
-    has_weather_intent = bool(structured_weather) and (is_weather_query(req.message) or is_panchangam)
+    # Bhuvan Phase A RAG: Attach LULC + slope flood/waterlogging vulnerability when relevant
+    is_terrain_flood = is_flood_or_terrain_query(req.message)
+    if is_terrain_flood and lat is not None and lon is not None:
+        try:
+            vuln = await bhuvan_service.get_flood_vulnerability_async(lat, lon)
+            if structured_weather is None:
+                structured_weather = {}
+            structured_weather["bhuvan_vulnerability"] = vuln
+            context_prefix += f"[{bhuvan_service.format_for_ai(vuln)}] "
+        except Exception as e:
+            print(f"Error computing Bhuvan vulnerability context: {e}")
+
+    has_weather_intent = bool(structured_weather) and (
+        is_weather_query(req.message) or is_panchangam or is_terrain_flood
+    )
 
     if not ai_service.ai_agent:
         # Fallback if Gemini key is missing

@@ -61,3 +61,8 @@ backend/.venv/
 *.gguf
 *.bin
 *.onnx
+
+# Tile caches & local Android build output
+backend/.cache/
+.cache/
+/android/build/

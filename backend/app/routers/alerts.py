@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
 from ..services.alert_signing import alert_signing_service
+from ..services.bhuvan_service import bhuvan_service
 
 router = APIRouter()
 
@@ -116,14 +117,23 @@ async def get_geofenced_risk_cells():
 
 @router.get("/active")
 async def get_active_alerts(
-    lat: Optional[float] = Query(None, description="User latitude"),
-    lon: Optional[float] = Query(None, description="User longitude"),
+    lat: Optional[float] = Query(None, ge=-90.0, le=90.0, description="User latitude"),
+    lon: Optional[float] = Query(None, ge=-180.0, le=180.0, description="User longitude"),
     max_distance_km: float = Query(250.0, description="Search radius in km"),
+    include_terrain: bool = Query(True, description="Include Bhuvan LULC/slope vulnerability signal"),
 ):
     """
     Returns signed alerts. If user coordinates are supplied, calculates proximity
-    and filters alerts within range, flagging 'is_within_geofence'.
+    and filters alerts within range, flagging 'is_within_geofence' and attaching
+    non-signed 'terrain_vulnerability' metadata from Bhuvan Phase A (LULC + slope).
     """
+    terrain_vulnerability = None
+    if lat is not None and lon is not None and include_terrain:
+        try:
+            terrain_vulnerability = await bhuvan_service.get_flood_vulnerability_async(lat, lon)
+        except Exception:
+            terrain_vulnerability = None
+
     alerts = []
     for seed in SEED_RISK_CELLS:
         signed = alert_signing_service.create_signed_alert(
@@ -143,6 +153,8 @@ async def get_active_alerts(
             dist = haversine_km(lat, lon, seed["lat"], seed["lon"])
             signed["user_distance_km"] = round(dist, 1)
             signed["is_within_geofence"] = dist <= seed["radius_km"]
+            if terrain_vulnerability is not None:
+                signed["terrain_vulnerability"] = terrain_vulnerability
 
             if dist <= max_distance_km:
                 alerts.append(signed)
@@ -154,7 +166,10 @@ async def get_active_alerts(
     # Sort alerts by severity (CRITICAL first, then WARNING, ADVISORY)
     severity_order = {"CRITICAL": 0, "WARNING": 1, "ADVISORY": 2}
     alerts.sort(key=lambda a: severity_order.get(a["severity"], 99))
-    return {"alerts": alerts, "count": len(alerts)}
+    response: Dict[str, Any] = {"alerts": alerts, "count": len(alerts)}
+    if terrain_vulnerability is not None:
+        response["terrain_vulnerability"] = terrain_vulnerability
+    return response
 
 
 @router.post("/verify")

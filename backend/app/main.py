@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from .config import settings
-from .routers import weather, chat, alerts, news
+from .routers import weather, chat, alerts, news, gis
 from .services.ai_service import init_ai_agent
 
 @asynccontextmanager
@@ -41,6 +41,7 @@ app.include_router(weather.router, prefix="/api/weather", tags=["weather"])
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 app.include_router(alerts.router, prefix="/api/alerts", tags=["alerts"])
 app.include_router(news.router, prefix="/api/news", tags=["news"])
+app.include_router(gis.router, prefix="/api/gis", tags=["gis"])
 
 @app.get("/", tags=["root"])
 async def root():

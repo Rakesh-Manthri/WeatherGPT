@@ -11,11 +11,13 @@ import '../services/rainviewer_service.dart';
 import '../widgets/radar_animation_controls.dart';
 import '../widgets/radar_sweep_painter.dart';
 import '../widgets/aqi_heatmap_layer.dart';
+import '../widgets/bhuvan_overlay_panel.dart';
 
 enum GisMapLayer {
   cleanMap,
   rainfallRadar,
   aqiHeatmap,
+  bhuvanLayers,
 }
 
 class MapScreen extends StatefulWidget {
@@ -42,6 +44,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   final WeatherApiClient _apiClient = WeatherApiClient();
   int _selectedToggleIndex = 1; // 1 represents GIS Map mode
   GisMapLayer _activeGisLayer = GisMapLayer.cleanMap;
+  MapplsMapController? _mapController;
+  bool _mapStyleLoaded = false;
 
   late double _lat;
   late double _lon;
@@ -58,6 +62,21 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   // AQI Heatmap State
   List<AqiStation> _aqiStations = [];
   bool _isLoadingAqi = false;
+
+  // Bhuvan Phase A WMS Overlays & Flood Vulnerability State
+  bool _showBhuvanLulc = true;
+  bool _showBhuvanSlope = false;
+  bool _showBhuvanBoundaries = true;
+  double _bhuvanOpacity = 0.60;
+  bool _isLoadingBhuvanVuln = false;
+  bool _bhuvanBackendOffline = false;
+  Map<String, dynamic>? _bhuvanVulnerability;
+  final Set<String> _addedBhuvanSources = <String>{};
+  static const Map<String, List<double>> _bhuvanLayerBounds = {
+    'hyderabad_lulc': [78.30, 17.25, 78.65, 17.55],
+    'ts_slope': [77.20, 15.80, 81.35, 19.95],
+    'ts_mandal_boundaries': [77.20, 15.80, 81.35, 19.95],
+  };
 
   @override
   void initState() {
@@ -195,9 +214,98 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (layer == GisMapLayer.aqiHeatmap) {
       _loadAqiGrid();
     }
+
+    if (layer == GisMapLayer.bhuvanLayers) {
+      _syncBhuvanMapLayers();
+      if (_bhuvanVulnerability == null && !_isLoadingBhuvanVuln) {
+        _inspectBhuvanPoint(_lat, _lon);
+      }
+    } else {
+      _syncBhuvanMapLayers();
+    }
   }
 
-  void _onMapCreated(MapplsMapController controller) {}
+  Future<void> _syncBhuvanMapLayers() async {
+    final controller = _mapController;
+    if (controller == null || !_mapStyleLoaded) return;
+
+    final layerStates = <String, bool>{
+      'hyderabad_lulc': _activeGisLayer == GisMapLayer.bhuvanLayers && _showBhuvanLulc,
+      'ts_slope': _activeGisLayer == GisMapLayer.bhuvanLayers && _showBhuvanSlope,
+      'ts_mandal_boundaries': _activeGisLayer == GisMapLayer.bhuvanLayers && _showBhuvanBoundaries,
+    };
+
+    for (final entry in layerStates.entries) {
+      final id = entry.key;
+      final visible = entry.value;
+      final sourceId = 'bhuvan_src_$id';
+      final layerId = 'bhuvan_lyr_$id';
+      final effectiveOpacity = id == 'ts_mandal_boundaries'
+          ? (_bhuvanOpacity + 0.15).clamp(0.35, 0.95)
+          : _bhuvanOpacity;
+
+      try {
+        if (visible && !_addedBhuvanSources.contains(sourceId)) {
+          await controller.addSource(
+            sourceId,
+            RasterSourceProperties(
+              tiles: [_apiClient.buildBhuvanTileUrlTemplate(id)],
+              tileSize: 256,
+              bounds: _bhuvanLayerBounds[id] ?? const [-180, -85.051129, 180, 85.051129],
+              attribution: 'ISRO/NRSC Bhuvan',
+            ),
+          );
+          await controller.addRasterLayer(
+            sourceId,
+            layerId,
+            RasterLayerProperties(rasterOpacity: effectiveOpacity),
+          );
+          _addedBhuvanSources.add(sourceId);
+        } else if (_addedBhuvanSources.contains(sourceId)) {
+          await controller.setLayerVisibility(layerId, visible);
+          if (visible) {
+            await controller.setLayerProperties(
+              layerId,
+              RasterLayerProperties(rasterOpacity: effectiveOpacity),
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Bhuvan WMS layer sync skipped for $id: $e');
+      }
+    }
+  }
+
+  Future<void> _inspectBhuvanPoint(double lat, double lon) async {
+    setState(() => _isLoadingBhuvanVuln = true);
+    try {
+      final res = await _apiClient.getBhuvanVulnerability(lat: lat, lon: lon);
+      if (!mounted) return;
+      setState(() {
+        _bhuvanVulnerability = res;
+        _bhuvanBackendOffline = res['offline_fallback'] == true;
+        _isLoadingBhuvanVuln = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _bhuvanBackendOffline = true;
+          _isLoadingBhuvanVuln = false;
+        });
+      }
+    }
+  }
+
+  void _onMapCreated(MapplsMapController controller) {
+    _mapController = controller;
+  }
+
+  void _onStyleLoaded() {
+    _mapStyleLoaded = true;
+    if (_activeGisLayer == GisMapLayer.bhuvanLayers) {
+      _syncBhuvanMapLayers();
+    }
+  }
 
   void _navigateBackToChat() {
     if (widget.onBackToChat != null) {
@@ -241,6 +349,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 zoom: 11.0,
               ),
               onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              onMapClick: (point, coordinates) {
+                if (_activeGisLayer == GisMapLayer.bhuvanLayers) {
+                  _inspectBhuvanPoint(coordinates.latitude, coordinates.longitude);
+                }
+              },
               myLocationEnabled: true,
               compassEnabled: true,
             ),
@@ -295,6 +409,43 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 onTogglePlay: _toggleRadarPlay,
                 onSelectFrame: _selectRadarFrame,
                 rainChance: rainChance,
+              ),
+            ),
+
+          // 4b. Bhuvan Phase A GIS Overlay Controls & Flood Vulnerability Inspector
+          if (_activeGisLayer == GisMapLayer.bhuvanLayers)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: BhuvanOverlayPanel(
+                  showLulc: _showBhuvanLulc,
+                  showSlope: _showBhuvanSlope,
+                  showBoundaries: _showBhuvanBoundaries,
+                  opacity: _bhuvanOpacity,
+                  isLoadingVulnerability: _isLoadingBhuvanVuln,
+                  isBackendOffline: _bhuvanBackendOffline,
+                  vulnerability: _bhuvanVulnerability,
+                  onToggleLulc: () {
+                    setState(() => _showBhuvanLulc = !_showBhuvanLulc);
+                    _syncBhuvanMapLayers();
+                  },
+                  onToggleSlope: () {
+                    setState(() => _showBhuvanSlope = !_showBhuvanSlope);
+                    _syncBhuvanMapLayers();
+                  },
+                  onToggleBoundaries: () {
+                    setState(() => _showBhuvanBoundaries = !_showBhuvanBoundaries);
+                    _syncBhuvanMapLayers();
+                  },
+                  onOpacityChanged: (val) {
+                    setState(() => _bhuvanOpacity = val);
+                    _syncBhuvanMapLayers();
+                  },
+                  onInspectCenter: () => _inspectBhuvanPoint(_lat, _lon),
+                ),
               ),
             ),
 
@@ -364,7 +515,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
                     const SizedBox(height: 10),
 
-                    // GIS Mode Selector Pill (Clean Map vs Rain Radar vs AQI Heatmap)
+                    // GIS Mode Selector Pill (Clean Map vs Rain Radar vs AQI Heatmap vs Bhuvan GIS)
                     _buildGisLayerSelector(),
                   ],
                 ),
@@ -391,27 +542,36 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildLayerTab(
-            label: 'Clean Map',
-            icon: Icons.map_outlined,
-            layer: GisMapLayer.cleanMap,
-          ),
-          const SizedBox(width: 4),
-          _buildLayerTab(
-            label: 'Rain Radar',
-            icon: Icons.radar_rounded,
-            layer: GisMapLayer.rainfallRadar,
-          ),
-          const SizedBox(width: 4),
-          _buildLayerTab(
-            label: 'AQI Heatmap',
-            icon: Icons.air_rounded,
-            layer: GisMapLayer.aqiHeatmap,
-          ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildLayerTab(
+              label: 'Clean Map',
+              icon: Icons.map_outlined,
+              layer: GisMapLayer.cleanMap,
+            ),
+            const SizedBox(width: 4),
+            _buildLayerTab(
+              label: 'Rain Radar',
+              icon: Icons.radar_rounded,
+              layer: GisMapLayer.rainfallRadar,
+            ),
+            const SizedBox(width: 4),
+            _buildLayerTab(
+              label: 'AQI Heatmap',
+              icon: Icons.air_rounded,
+              layer: GisMapLayer.aqiHeatmap,
+            ),
+            const SizedBox(width: 4),
+            _buildLayerTab(
+              label: 'Bhuvan GIS',
+              icon: Icons.layers_rounded,
+              layer: GisMapLayer.bhuvanLayers,
+            ),
+          ],
+        ),
       ),
     );
   }

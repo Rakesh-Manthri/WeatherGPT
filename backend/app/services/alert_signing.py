@@ -63,6 +63,7 @@ class AlertSigningService:
         "verified",
         "user_distance_km",
         "is_within_geofence",
+        "terrain_vulnerability",
     }
 
     @classmethod

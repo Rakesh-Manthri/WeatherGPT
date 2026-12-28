@@ -161,5 +161,40 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
     expect(find.byIcon(Icons.article_outlined), findsOneWidget);
     expect(find.text('Radar'), findsNothing);
+    expect(find.text('Bhuvan GIS'), findsOneWidget);
+  });
+
+  testWidgets('MapScreen activates Bhuvan GIS panel and toggles overlays', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MapScreen(
+          initialLat: 17.3850,
+          initialLon: 78.4867,
+          locationName: 'Hyderabad',
+          weatherData: testWeatherData,
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final bhuvanTab = find.text('Bhuvan GIS');
+    expect(bhuvanTab, findsOneWidget);
+    await tester.ensureVisible(bhuvanTab);
+    await tester.tap(bhuvanTab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Bhuvan GIS Layers (Phase A)'), findsOneWidget);
+    expect(find.text('Hyderabad LULC'), findsOneWidget);
+    expect(find.text('TS Slope (%)'), findsOneWidget);
+    expect(find.text('Mandal Borders'), findsOneWidget);
+    expect(find.textContaining('ISRO/NRSC Bhuvan'), findsOneWidget);
+
+    // Toggle TS Slope legend on
+    await tester.tap(find.text('TS Slope (%)'));
+    await tester.pump();
+    expect(find.text('0–1%'), findsOneWidget);
   });
 }
