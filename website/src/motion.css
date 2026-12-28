@@ -1,0 +1,142 @@
+/* The foreground controls stay anchored while the landscape recedes. */
+.hero { --depth: 0; --x: 0; --y: 0; --scene-time: 12s; --playback: running }
+.hero:is(.paused, .offscreen) { --playback: paused }
+.playback svg { width: 16px; fill: currentColor }
+h1 span { display: block }
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(26px) scale(.97) }
+}
+@keyframes pop {
+  0% { opacity: 0; transform: translateY(18px) scale(.91) }
+  70% { transform: translateY(-2px) scale(1.012) }
+}
+@keyframes progress { from { transform: scaleX(0) } }
+@keyframes drift { to { transform: scale(1.09) } }
+@keyframes fly {
+  0% { transform: translate(14vw, 8vh); opacity: 0 }
+  18% { opacity: .78 }
+  82% { opacity: .72 }
+  100% { transform: translate(-24vw, -6vh); opacity: 0 }
+}
+@keyframes flap {
+  0%, 52%, 100% { transform: scaleY(.8) }
+  26% { transform: scaleY(-.55) }
+}
+@keyframes shower { to { transform: translateY(120px) } }
+@keyframes shoot {
+  0%, 60% { opacity: 0; transform: rotate(-32deg) translateX(0) }
+  64% { opacity: 1 }
+  74%, 100% { opacity: 0; transform: rotate(-32deg) translateX(-35vw) }
+}
+@keyframes reveal {
+  0% { opacity: 0; transform: translateY(42px) scale(.94) }
+  19%, 85% { opacity: 1; transform: none }
+  100% { opacity: 0; transform: translateY(-24px) scale(.97) }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  header, .version, h1 span, .hero-copy p, .actions {
+    animation: arrive .75s cubic-bezier(.18,.82,.27,1) backwards;
+    transform-origin: left center;
+  }
+  .version { animation-delay: .08s }
+  h1 span { animation-delay: .14s }
+  h1 span + span { animation-delay: .24s }
+  .hero-copy p { animation-delay: .33s }
+  .actions { animation-delay: .41s }
+  .scene-footer { animation: fade-in .65s ease-out .3s backwards }
+  .scene-footer:focus-within { animation: none }
+  .progress {
+    transform-origin: left;
+    animation: progress var(--scene-time) linear var(--playback) both;
+  }
+  .scenery {
+    translate: 0 calc(var(--depth) * 34%);
+    transform: scale(1.045) translate(calc(var(--x) * -3%), calc(var(--y) * -3%));
+    transition: transform .55s ease-out;
+  }
+  .landscape { animation: drift 15s ease-in-out infinite alternate var(--playback) }
+  .scene:not(.visible) .landscape { animation-play-state: paused }
+  .hero-copy {
+    translate: 0 calc(var(--depth) * 9%);
+    opacity: clamp(0, 1.55 - var(--depth) * 2, 1);
+  }
+  .hero-copy:focus-within { opacity: 1 }
+  .scene-footer { opacity: clamp(.3, 1.6 - var(--depth) * 1.4, 1) }
+  .scene-footer:focus-within { opacity: 1 }
+
+  /* Independent weather layers for the three landscapes. */
+  .flock {
+    position: absolute;
+    left: 73%;
+    top: 32%;
+    fill: #302927;
+    translate: calc(var(--x) * -38px) calc(var(--y) * -32px);
+    transition: translate .4s ease-out;
+    animation: fly var(--scene-time) linear var(--playback) both;
+  }
+  .flock svg {
+    position: absolute;
+    transform-origin: bottom;
+    animation: flap 1.4s ease-in-out infinite var(--playback);
+  }
+  .rain { position: absolute; inset: -35%; transform: rotate(13deg) }
+  .rain::before, .rain::after {
+    content: '';
+    position: absolute;
+    inset: -120px 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Cpath stroke='white' stroke-width='.8' d='M14 48v18M59 2v23M104 92v16M130 32v11M168 58v20'/%3E%3C/svg%3E");
+    opacity: .24;
+    animation: shower .19s linear infinite var(--playback);
+  }
+  .rain::after { opacity: .15; left: 65px; animation-duration: .32s }
+  .meteors::before, .meteors::after {
+    content: '';
+    position: absolute;
+    top: 14%;
+    right: 9%;
+    width: 13vw;
+    height: 2px;
+    background: linear-gradient(90deg, #fff, transparent);
+    animation: shoot 6s -2s ease-in infinite var(--playback);
+  }
+  .meteors::after { top: 24%; right: 20%; animation-delay: 1s }
+
+  .conditions, .answer, nav.open { animation: pop .5s ease-out backwards }
+  .answer { animation-delay: .12s; transform-origin: bottom left }
+  .forecast > img { transition: opacity .65s ease-in-out, transform .7s ease-out }
+  .forecast > img.visible { transform: scale(1.065); transition-duration: .65s, 4s }
+  .circle, .prompts button, .features svg, .button svg, .prompts svg, summary svg, .release a svg {
+    transition: transform .28s, background-color .25s, color .25s, border-color .25s;
+  }
+  .features article:hover > svg { transform: translateY(-5px) scale(1.14) rotate(-7deg) }
+  .prompts button:hover svg { transform: translateX(4px) }
+  .actions a:first-child:hover svg { transform: translateY(3px) }
+  .github:hover svg:last-child, .release a:hover svg { transform: translate(2px,-2px) }
+  .circle:hover { transform: scale(1.08) }
+  .button:active, .circle:active, .prompts button:active { transform: scale(.95) }
+  @supports (animation-timeline: view()) {
+    #features > :is(.label, h2), .features article, .split > :first-child, .forecast, .release, details {
+      animation: reveal linear both;
+      animation-timeline: view();
+    }
+    .features article:nth-child(3n+2) { animation-range: 3% 100% }
+    .features article:nth-child(3n) { animation-range: 6% 100% }
+    .section :focus-within { animation: none !important }
+  }
+  @supports selector(details::details-content) {
+    details { interpolate-size: allow-keywords }
+    details::details-content {
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: height .32s, opacity .32s, content-visibility .32s allow-discrete;
+    }
+    details[open]::details-content { height: auto; opacity: 1 }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playback, .rain, .meteors, .flock { display: none }
+  .counter .progress { width: var(--position) }
+}

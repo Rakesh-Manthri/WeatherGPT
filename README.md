@@ -15,6 +15,8 @@
 
 ---
 
+See the [React project website](website/README.md) for local preview and publishing instructions, or read the [launch plan](website/PROMOTION.md).
+
 ## 📖 Overview
 
 **Weather GPT** transforms weather prediction from generic, text-heavy forecast lookups into a **scientific, hyperlocal, multimodal decision platform**. 
