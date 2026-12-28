@@ -144,8 +144,15 @@ h3 { font-size: 25px; font-weight: 550; letter-spacing: -.045em }
 .answer strong svg { color: #ffe0ba }
 .answer p { color: white; margin: 12px 0 18px }
 .answer small { color: #e2eaef }
+#app { border-top: 1px solid var(--hairline) }
+.app-intro { max-width: 38em; font-size: 18px }
+.app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px); margin-top: 56px; align-items: start; justify-items: center }
+.app-shot { margin: 0; width: 100%; max-width: 310px; display: grid; gap: 16px; text-align: center }
+.app-shot img { width: 100%; height: auto; display: block; border-radius: 26px; border: 1px solid var(--hairline); box-shadow: 0 24px 60px #0c26331a; background: #fafaf7 }
+.app-shot figcaption { font-size: 15px; line-height: 1.5; color: #48606a }
 #releases { color: white; background: #0c2633 }
 #releases .label, #releases p { color: #ccdbe2 }
+#releases code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em }
 #releases .button { margin-top: 32px }
 .release { padding: clamp(24px, 3vw, 54px); background: #ffffff09; border-color: #ffffff36 }
 .release div { gap: 10px; font-size: 14px; color: #e2eaef }
@@ -216,6 +223,7 @@ footer > a { gap: 8px }
   .conditions strong { font-size: 13px; gap: 4px }
   .conditions strong svg { width: 13px }
   .features { grid-template-columns: 1fr; margin-top: 38px; gap: 30px }
+  .app-grid { grid-template-columns: 1fr; margin-top: 38px }
   .features svg { margin-bottom: 12px }
   .section { padding-block: 64px }
   .section p { font-size: 16px }

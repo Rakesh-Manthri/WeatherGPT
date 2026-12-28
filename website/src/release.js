@@ -19,8 +19,9 @@ export function useRelease() {
     fetch('https://api.github.com/repos/' + repo + '/releases', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : []))
       .then((releases) => {
+        if (!Array.isArray(releases)) return
         const newest = releases
-          .filter((r) => !r.draft && r.tag_name && r.published_at)
+          .filter((r) => r && !r.draft && r.tag_name && r.published_at)
           .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0]
         if (newest) setRelease(newest)
       })
@@ -30,6 +31,8 @@ export function useRelease() {
 
     return () => controller.abort()
   }, [])
+
+  const assets = Array.isArray(release.assets) ? release.assets : []
 
   return {
     tag: release.tag_name,
@@ -41,6 +44,6 @@ export function useRelease() {
       year: 'numeric',
       timeZone: 'UTC',
     }),
-    hasApk: release.assets.some((asset) => asset.name.toLowerCase().endsWith('.apk')),
+    hasApk: assets.some((asset) => typeof asset?.name === 'string' && asset.name.toLowerCase().endsWith('.apk')),
   }
 }

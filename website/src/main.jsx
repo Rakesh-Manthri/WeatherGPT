@@ -7,7 +7,6 @@ import {
   ArrowUp,
   ArrowUpRight,
   AudioLines,
-  CalendarRange,
   ChevronRight,
   CloudRain,
   CloudSun,
@@ -77,8 +76,8 @@ const features = [
   ],
   [
     Radar,
-    'Animated rain radar',
-    'Watch showers move across the map and switch to the air quality layer before choosing a route.',
+    'Radar, Bhuvan GIS & lakes',
+    'Watch rain radar move across the map, overlay Telangana LULC and slope layers, and inspect 9 mapped Hyderabad lakes for flood risk.',
   ],
   [
     WifiOff,
@@ -86,14 +85,14 @@ const features = [
     'Revisit saved forecasts and get on-device guidance when the signal drops. Fresh readings need a connection.',
   ],
   [
-    CalendarRange,
-    'Panchangam planning',
-    'Compare rain forecasts with local Panchangam timings to plan an outdoor ceremony or a day in the fields.',
+    CloudRain,
+    'Historical rain baselines',
+    '45 years of ERA5 rainfall data (1981–2025) across 10 Telangana districts calibrate advisory, warning and critical alert thresholds.',
   ],
   [
     ShieldCheck,
-    'Verified local alerts',
-    'WeatherGPT checks the signature on hazard alerts and uses your location to identify warnings for your area.',
+    'Panchangam & verified alerts',
+    'Compare rain forecasts with local Panchangam timings and check cryptographic signatures on hazard alerts for your area.',
   ],
 ]
 
@@ -111,7 +110,7 @@ const questions = [
   ],
   [
     'Are the forecasts on this page live?',
-    'The landscapes and conversations here are illustrations with sample data. The app uses weather services including Open-Meteo and, when configured, WeatherNext 3. For emergency decisions, follow official local warnings.',
+    'The landscapes and conversations here are illustrations with sample data. The app uses Open-Meteo (including 1981–2025 ERA5 rainfall baselines capped to IMD classes), public Bhuvan GIS land-use and slope layers, and WeatherNext 3 when configured. For emergency decisions, follow official local warnings.',
   ],
   [
     'How can I contribute?',
@@ -327,8 +326,10 @@ function Releases({ release }) {
           <h3>WeatherGPT {release.tag}</h3>
           {release.tag === 'v1.0.0' && (
             <p>
-              This update improves offline startup, connects weather chat to local alerts and fixes how the
-              app recognizes weather questions.
+              This pre-release improves offline startup, connects weather chat to local alerts and fixes how
+              the app recognizes weather questions. Newer changes on <code>master</code> add the redesigned
+              chat interface, Bhuvan GIS overlays, 9 Hyderabad lake polygons and 45-year ERA5 rainfall
+              thresholds.
             </p>
           )}
           <p>
@@ -343,6 +344,39 @@ function Releases({ release }) {
             All releases <ArrowUpRight size={18} />
           </a>
         </article>
+      </div>
+    </section>
+  )
+}
+
+function AppPreview() {
+  return (
+    <section id="app" className="container section">
+      <span className="label">Inside the app</span>
+      <h2>
+        Calm by <em>design.</em>
+      </h2>
+      <p className="app-intro">
+        Captured from the Flutter app with sample weather data for Hyderabad — a focused search screen and
+        conversational forecast cards built for quick decisions.
+      </p>
+      <div className="app-grid">
+        <figure className="app-shot">
+          <img
+            src="./app-home.png"
+            alt="WeatherGPT Ask screen with a centered composer, language picker and suggested weather questions"
+            loading="lazy"
+          />
+          <figcaption>Classic Ask screen with dictation, language selector and suggested prompts.</figcaption>
+        </figure>
+        <figure className="app-shot">
+          <img
+            src="./app-chat.png"
+            alt="WeatherGPT conversation showing a Hyderabad hourly forecast card, radar shortcut and follow-up field"
+            loading="lazy"
+          />
+          <figcaption>Conversational forecast card with hourly outlook, radar shortcut and follow-up bar.</figcaption>
+        </figure>
       </div>
     </section>
   )
@@ -370,6 +404,7 @@ function App() {
           </div>
         </section>
         <Demo />
+        <AppPreview />
         <Releases release={release} />
         <section id="faq" className="container section split">
           <div>

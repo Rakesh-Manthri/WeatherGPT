@@ -117,7 +117,7 @@ h1 span { display: block }
   .circle:hover { transform: scale(1.08) }
   .button:active, .circle:active, .prompts button:active { transform: scale(.95) }
   @supports (animation-timeline: view()) {
-    #features > :is(.label, h2), .features article, .split > :first-child, .forecast, .release, details {
+    #features > :is(.label, h2), .features article, .split > :first-child, .forecast, .app-shot, .release, details {
       animation: reveal linear both;
       animation-timeline: view();
     }

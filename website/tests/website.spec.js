@@ -27,6 +27,30 @@ test('updates the badge, build availability and notes for a new release', async 
   await expect(page.getByText('View release notes')).toHaveAttribute('href', /releases\/tag\/v1\.2$/)
 })
 
+test('handles malformed GitHub release payloads safely', async ({ page }) => {
+  await page.route(api, (route) =>
+    route.fulfill({
+      json: [{ tag_name: 'v1.3', published_at: '2027-03-01T00:00:00Z', assets: null }],
+    }),
+  )
+  await page.goto('/')
+  await expect(page.locator('.version')).toContainText('v1.3')
+  await expect(page.locator('.release')).toContainText('No Android APK')
+})
+
+test('displays Bhuvan GIS, ERA5 baselines and app screenshots', async ({ page }) => {
+  await page.route(api, (route) => route.abort())
+  await page.goto('/')
+  await expect(page.locator('#features')).toContainText('Bhuvan GIS')
+  await expect(page.locator('#features')).toContainText('ERA5')
+  const imgs = page.locator('#app img')
+  await expect(imgs).toHaveCount(2)
+  for (let i = 0; i < 2; i++) {
+    await imgs.nth(i).scrollIntoViewIfNeeded()
+    await expect.poll(() => imgs.nth(i).evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+  }
+})
+
 for (const width of [320, 390, 768, 1280, 1440]) {
   test('explore weather, questions and navigation at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
