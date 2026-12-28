@@ -12,6 +12,7 @@ import '../widgets/radar_animation_controls.dart';
 import '../widgets/radar_sweep_painter.dart';
 import '../widgets/aqi_heatmap_layer.dart';
 import '../widgets/bhuvan_overlay_panel.dart';
+import '../widgets/water_bodies_sheet.dart';
 
 enum GisMapLayer {
   cleanMap,
@@ -67,10 +68,15 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _showBhuvanLulc = true;
   bool _showBhuvanSlope = false;
   bool _showBhuvanBoundaries = true;
+  bool _showWaterBodies = false;
   double _bhuvanOpacity = 0.60;
   bool _isLoadingBhuvanVuln = false;
   bool _bhuvanBackendOffline = false;
   Map<String, dynamic>? _bhuvanVulnerability;
+  Map<String, dynamic>? _waterBodiesGeoJson;
+  List<Map<String, dynamic>> _waterBodyFeatures = [];
+  bool _waterBodySourceAdded = false;
+  Map<String, dynamic>? _historicalBaseline;
   final Set<String> _addedBhuvanSources = <String>{};
   static const Map<String, List<double>> _bhuvanLayerBounds = {
     'hyderabad_lulc': [78.30, 17.25, 78.65, 17.55],
@@ -217,12 +223,102 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
     if (layer == GisMapLayer.bhuvanLayers) {
       _syncBhuvanMapLayers();
+      _syncWaterBodyLayer();
       if (_bhuvanVulnerability == null && !_isLoadingBhuvanVuln) {
         _inspectBhuvanPoint(_lat, _lon);
       }
+      if (_waterBodyFeatures.isEmpty) {
+        _loadWaterBodiesAndBaseline();
+      }
     } else {
       _syncBhuvanMapLayers();
+      _syncWaterBodyLayer();
     }
+  }
+
+  Future<void> _loadWaterBodiesAndBaseline() async {
+    try {
+      final results = await Future.wait([
+        _apiClient.getWaterBodies(),
+        _apiClient.getHistoricalBaseline(lat: _lat, lon: _lon),
+      ]);
+      if (!mounted) return;
+      final wb = results[0];
+      final rawFeatures = (wb['features'] as List<dynamic>?) ?? const [];
+      setState(() {
+        _waterBodiesGeoJson = wb;
+        _waterBodyFeatures = rawFeatures
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _historicalBaseline = results[1];
+      });
+      _syncWaterBodyLayer();
+    } catch (_) {}
+  }
+
+  Future<void> _syncWaterBodyLayer() async {
+    final controller = _mapController;
+    if (controller == null || !_mapStyleLoaded) return;
+    final visible = _activeGisLayer == GisMapLayer.bhuvanLayers && _showWaterBodies;
+    const sourceId = 'bhuvan_water_bodies_src';
+    const fillLayerId = 'bhuvan_water_bodies_fill';
+    const lineLayerId = 'bhuvan_water_bodies_line';
+
+    try {
+      if (visible && !_waterBodySourceAdded && _waterBodiesGeoJson != null && _waterBodyFeatures.isNotEmpty) {
+        await controller.addGeoJsonSource(sourceId, _waterBodiesGeoJson!);
+        await controller.addFillLayer(
+          sourceId,
+          fillLayerId,
+          const FillLayerProperties(
+            fillColor: '#0EA5E9',
+            fillOpacity: 0.45,
+          ),
+        );
+        await controller.addLineLayer(
+          sourceId,
+          lineLayerId,
+          const LineLayerProperties(
+            lineColor: '#38BDF8',
+            lineWidth: 2.0,
+          ),
+        );
+        _waterBodySourceAdded = true;
+      } else if (_waterBodySourceAdded) {
+        await controller.setLayerVisibility(fillLayerId, visible);
+        await controller.setLayerVisibility(lineLayerId, visible);
+      }
+    } catch (e) {
+      debugPrint('Water bodies GeoJSON layer sync skipped: $e');
+    }
+  }
+
+  void _openLakesAndBaselineSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => WaterBodiesAndBaselineSheet(
+        lakes: _waterBodyFeatures,
+        historicalBaseline: _historicalBaseline,
+        onSelectLake: (props) {
+          Navigator.pop(context);
+          final lat = (props['centroid_lat'] as num?)?.toDouble();
+          final lon = (props['centroid_lon'] as num?)?.toDouble();
+          if (lat != null && lon != null) {
+            setState(() => _showWaterBodies = true);
+            _syncWaterBodyLayer();
+            _inspectBhuvanPoint(lat, lon);
+            try {
+              _mapController?.animateCamera(
+                CameraUpdate.newLatLngZoom(LatLng(lat, lon), 13.0),
+              );
+            } catch (_) {}
+          }
+        },
+      ),
+    );
   }
 
   Future<void> _syncBhuvanMapLayers() async {
@@ -424,9 +520,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   showLulc: _showBhuvanLulc,
                   showSlope: _showBhuvanSlope,
                   showBoundaries: _showBhuvanBoundaries,
+                  showWaterBodies: _showWaterBodies,
                   opacity: _bhuvanOpacity,
                   isLoadingVulnerability: _isLoadingBhuvanVuln,
                   isBackendOffline: _bhuvanBackendOffline,
+                  lakeCount: _waterBodyFeatures.length,
                   vulnerability: _bhuvanVulnerability,
                   onToggleLulc: () {
                     setState(() => _showBhuvanLulc = !_showBhuvanLulc);
@@ -440,11 +538,19 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     setState(() => _showBhuvanBoundaries = !_showBhuvanBoundaries);
                     _syncBhuvanMapLayers();
                   },
+                  onToggleWaterBodies: () {
+                    setState(() => _showWaterBodies = !_showWaterBodies);
+                    if (_showWaterBodies && _waterBodyFeatures.isEmpty) {
+                      _loadWaterBodiesAndBaseline();
+                    }
+                    _syncWaterBodyLayer();
+                  },
                   onOpacityChanged: (val) {
                     setState(() => _bhuvanOpacity = val);
                     _syncBhuvanMapLayers();
                   },
                   onInspectCenter: () => _inspectBhuvanPoint(_lat, _lon),
+                  onOpenLakesSheet: _openLakesAndBaselineSheet,
                 ),
               ),
             ),

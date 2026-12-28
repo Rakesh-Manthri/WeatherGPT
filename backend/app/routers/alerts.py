@@ -8,6 +8,8 @@ from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
 from ..services.alert_signing import alert_signing_service
 from ..services.bhuvan_service import bhuvan_service
+from ..services.water_body_service import water_body_service
+from ..services.threshold_service import threshold_service
 
 router = APIRouter()
 
@@ -128,11 +130,21 @@ async def get_active_alerts(
     non-signed 'terrain_vulnerability' metadata from Bhuvan Phase A (LULC + slope).
     """
     terrain_vulnerability = None
+    nearby_water_bodies = None
+    threshold_baseline = None
     if lat is not None and lon is not None and include_terrain:
         try:
             terrain_vulnerability = await bhuvan_service.get_flood_vulnerability_async(lat, lon)
         except Exception:
             terrain_vulnerability = None
+        try:
+            nearby_water_bodies = water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=3.0)
+        except Exception:
+            nearby_water_bodies = None
+        try:
+            threshold_baseline = threshold_service.get_baseline(lat, lon)
+        except Exception:
+            threshold_baseline = None
 
     alerts = []
     for seed in SEED_RISK_CELLS:
@@ -155,6 +167,14 @@ async def get_active_alerts(
             signed["is_within_geofence"] = dist <= seed["radius_km"]
             if terrain_vulnerability is not None:
                 signed["terrain_vulnerability"] = terrain_vulnerability
+            if nearby_water_bodies is not None:
+                signed["nearby_water_bodies"] = nearby_water_bodies
+            if threshold_baseline is not None and threshold_baseline.get("status") == "calibrated":
+                signed["threshold_calibration"] = {
+                    "matched_district": threshold_baseline.get("matched_district"),
+                    "years_covered": threshold_baseline.get("years_covered"),
+                    "calibrated_thresholds": threshold_baseline.get("calibrated_thresholds"),
+                }
 
             if dist <= max_distance_km:
                 alerts.append(signed)
@@ -169,7 +189,46 @@ async def get_active_alerts(
     response: Dict[str, Any] = {"alerts": alerts, "count": len(alerts)}
     if terrain_vulnerability is not None:
         response["terrain_vulnerability"] = terrain_vulnerability
+    if nearby_water_bodies is not None:
+        response["nearby_water_bodies"] = nearby_water_bodies
+    if threshold_baseline is not None and threshold_baseline.get("status") == "calibrated":
+        response["threshold_calibration"] = {
+            "matched_district": threshold_baseline.get("matched_district"),
+            "years_covered": threshold_baseline.get("years_covered"),
+            "calibrated_thresholds": threshold_baseline.get("calibrated_thresholds"),
+            "source_dataset": threshold_baseline.get("source_dataset"),
+        }
     return response
+
+
+@router.get("/evaluate-rainfall")
+async def evaluate_rainfall_alert_level(
+    lat: float = Query(..., ge=-90.0, le=90.0),
+    lon: float = Query(..., ge=-180.0, le=180.0),
+    rain_24h_mm: float = Query(0.0, ge=0.0, le=1500.0),
+    rain_72h_mm: float = Query(0.0, ge=0.0, le=3000.0),
+):
+    """
+    Calibrates alert severity for observed/forecast 24h and 72h rainfall using
+    ERA5/IMD return periods combined with Bhuvan terrain vulnerability and nearby
+    water-body buffer risk.
+    """
+    vuln = await bhuvan_service.get_flood_vulnerability_async(lat, lon)
+    nearby = water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=3.0)
+    classification = threshold_service.classify_rainfall_severity(
+        lat=lat,
+        lon=lon,
+        rain_24h_mm=rain_24h_mm,
+        rain_72h_mm=rain_72h_mm,
+        terrain_vulnerability_score=vuln.get("score"),
+        nearby_lake_risk=bool(nearby.get("elevated_lake_risk")),
+    )
+    return {
+        "location": {"lat": lat, "lon": lon},
+        "classification": classification,
+        "terrain_vulnerability": vuln,
+        "nearby_water_bodies": nearby,
+    }
 
 
 @router.post("/verify")

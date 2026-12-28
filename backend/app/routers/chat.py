@@ -9,6 +9,8 @@ from ..services.panchangam_service import is_panchangam_query, panchangam_servic
 from ..services.weathernext_service import weathernext_service
 from ..services.indic_voice_service import indic_voice_service
 from ..services.bhuvan_service import bhuvan_service, is_flood_or_terrain_query
+from ..services.water_body_service import water_body_service
+from ..services.threshold_service import threshold_service
 from ..middleware.guardrails import LLMGuardrails
 
 router = APIRouter()
@@ -205,7 +207,7 @@ async def chat_completions(req: ChatRequest):
         except Exception as e:
             print(f"Error computing Panchangam fusion: {e}")
 
-    # Bhuvan Phase A RAG: Attach LULC + slope flood/waterlogging vulnerability when relevant
+    # Bhuvan Phase A + M2 Water Bodies + M3 Historical Rainfall RAG
     is_terrain_flood = is_flood_or_terrain_query(req.message)
     if is_terrain_flood and lat is not None and lon is not None:
         try:
@@ -216,6 +218,25 @@ async def chat_completions(req: ChatRequest):
             context_prefix += f"[{bhuvan_service.format_for_ai(vuln)}] "
         except Exception as e:
             print(f"Error computing Bhuvan vulnerability context: {e}")
+        try:
+            lake_risk = water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=3.0)
+            if lake_risk.get("lakes"):
+                structured_weather["nearby_water_bodies"] = lake_risk
+                context_prefix += f"[{water_body_service.format_for_ai(lake_risk)}] "
+        except Exception as e:
+            print(f"Error checking nearby water bodies: {e}")
+        try:
+            baseline = threshold_service.get_baseline(lat, lon)
+            if baseline.get("status") == "calibrated":
+                structured_weather["historical_rainfall_baseline"] = {
+                    "matched_district": baseline["matched_district"],
+                    "years_covered": baseline["years_covered"],
+                    "calibrated_thresholds": baseline["calibrated_thresholds"],
+                    "return_levels_1d_mm": baseline["return_periods"]["1d"]["return_levels_mm"],
+                }
+                context_prefix += f"[{threshold_service.format_for_ai(baseline)}] "
+        except Exception as e:
+            print(f"Error fetching historical rainfall baseline: {e}")
 
     has_weather_intent = bool(structured_weather) and (
         is_weather_query(req.message) or is_panchangam or is_terrain_flood

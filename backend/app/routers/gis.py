@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from ..config import settings
 from ..services.bhuvan_service import bhuvan_service
+from ..services.water_body_service import water_body_service
 
 router = APIRouter()
 
@@ -80,6 +81,37 @@ async def get_bhuvan_flood_vulnerability(
 ):
     """
     Evaluate built-up land cover + low-slope waterlogging vulnerability at a point
-    using Bhuvan SISDP v2 LULC and Telangana slope (with GEE fallback when live).
+    using Bhuvan SISDP v2 LULC and Telangana slope (with GEE fallback when live),
+    enriched with nearby tracked water-body buffer risk.
     """
-    return await bhuvan_service.get_flood_vulnerability_async(lat=lat, lon=lon)
+    vuln = await bhuvan_service.get_flood_vulnerability_async(lat=lat, lon=lon)
+    nearby = water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=3.0)
+    vuln["nearby_water_bodies"] = nearby
+    return vuln
+
+
+@router.get("/water-bodies")
+async def list_water_bodies(
+    district: str = Query(default="ALL", description="Optional district filter (e.g. Hyderabad, Rangareddy)"),
+):
+    """Return GeoJSON FeatureCollection of tracked Bhuvan SISDP v2 water bodies."""
+    return water_body_service.get_feature_collection(district=district)
+
+
+@router.get("/water-bodies/nearby")
+async def get_nearby_water_bodies(
+    lat: float = Query(..., ge=-90.0, le=90.0),
+    lon: float = Query(..., ge=-180.0, le=180.0),
+    radius_km: float = Query(default=3.0, ge=0.2, le=25.0),
+):
+    """Return tracked water bodies within `radius_km` of coordinates and buffer-risk flag."""
+    return water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=radius_km)
+
+
+@router.get("/water-bodies/{lake_id}/timeseries")
+async def get_water_body_timeseries(lake_id: str):
+    """Return historical extent, shrinkage trend, and buffer capacity for a single lake."""
+    result = water_body_service.get_lake_timeseries(lake_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Water body '{lake_id}' not found.")
+    return result

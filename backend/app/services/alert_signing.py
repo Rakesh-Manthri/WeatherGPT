@@ -64,6 +64,8 @@ class AlertSigningService:
         "user_distance_km",
         "is_within_geofence",
         "terrain_vulnerability",
+        "threshold_calibration",
+        "nearby_water_bodies",
     }
 
     @classmethod

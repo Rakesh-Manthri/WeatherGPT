@@ -4,6 +4,7 @@ from ..services.weather_service import weather_service
 from ..services.spatial_downscaling import spatial_downscaling_engine
 from ..services.panchangam_service import panchangam_service
 from ..services.weathernext_service import weathernext_service
+from ..services.threshold_service import threshold_service
 
 router = APIRouter()
 
@@ -155,3 +156,24 @@ async def get_aqi_grid(
     Returns dispersion monitoring stations and AQI heat levels across the perimeter.
     """
     return weather_service.get_aqi_grid(lat=lat, lon=lon, radius_km=radius_km)
+
+
+@router.get("/historical-baseline")
+async def get_historical_rainfall_baseline(
+    lat: float = Query(17.3850, ge=-90, le=90),
+    lon: float = Query(78.4867, ge=-180, le=180),
+):
+    """
+    Historical extreme-rainfall return periods (Gumbel EV1 on Open-Meteo ERA5 1981–2025)
+    and calibrated 24h/72h alert thresholds for the nearest Telangana district.
+    """
+    return threshold_service.get_baseline(lat, lon)
+
+
+@router.get("/thresholds")
+async def list_calibrated_thresholds():
+    """List metadata and calibrated rainfall alert thresholds across Telangana districts."""
+    return {
+        "metadata": threshold_service.get_metadata(),
+        "districts": threshold_service.list_districts(),
+    }

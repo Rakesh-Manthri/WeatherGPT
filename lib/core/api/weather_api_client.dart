@@ -717,4 +717,99 @@ class WeatherApiClient {
       'offline_fallback': true,
     };
   }
+
+  /// Fetches GeoJSON FeatureCollection of tracked Bhuvan SISDP v2 water bodies (M2).
+  Future<Map<String, dynamic>> getWaterBodies({String district = 'ALL'}) async {
+    if (!forceOfflineMode) {
+      final urls = <String>[
+        ?_resolvedBaseUrl,
+        ..._candidateUrls.where((u) => u != _resolvedBaseUrl),
+      ];
+      for (final baseUrl in urls) {
+        try {
+          final isRender = baseUrl.contains('onrender.com');
+          final dio = _createDio(
+            baseUrl,
+            timeoutSeconds: isRender ? 6 : 2,
+            receiveTimeoutSeconds: 8,
+          );
+          final res = await dio.get(
+            '/gis/water-bodies',
+            queryParameters: {'district': district},
+          );
+          if (res.statusCode == 200 && res.data is Map) {
+            _resolvedBaseUrl = baseUrl;
+            return Map<String, dynamic>.from(res.data as Map);
+          }
+        } catch (_) {}
+      }
+    }
+    return {
+      'type': 'FeatureCollection',
+      'features': <Map<String, dynamic>>[],
+      'total': 0,
+      'offline_fallback': true,
+    };
+  }
+
+  /// Fetches extent history, shrinkage trend, and buffer metrics for a single tracked lake (M2).
+  Future<Map<String, dynamic>?> getWaterBodyTimeseries(String lakeId) async {
+    if (forceOfflineMode) return null;
+    final urls = <String>[
+      ?_resolvedBaseUrl,
+      ..._candidateUrls.where((u) => u != _resolvedBaseUrl),
+    ];
+    for (final baseUrl in urls) {
+      try {
+        final isRender = baseUrl.contains('onrender.com');
+        final dio = _createDio(
+          baseUrl,
+          timeoutSeconds: isRender ? 6 : 2,
+          receiveTimeoutSeconds: 8,
+        );
+        final res = await dio.get('/gis/water-bodies/$lakeId/timeseries');
+        if (res.statusCode == 200 && res.data is Map) {
+          _resolvedBaseUrl = baseUrl;
+          return Map<String, dynamic>.from(res.data as Map);
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Fetches 45-year Open-Meteo ERA5 extreme-rainfall return periods & calibrated thresholds (M3).
+  Future<Map<String, dynamic>> getHistoricalBaseline({
+    required double lat,
+    required double lon,
+  }) async {
+    if (!forceOfflineMode) {
+      final urls = <String>[
+        ?_resolvedBaseUrl,
+        ..._candidateUrls.where((u) => u != _resolvedBaseUrl),
+      ];
+      for (final baseUrl in urls) {
+        try {
+          final isRender = baseUrl.contains('onrender.com');
+          final dio = _createDio(
+            baseUrl,
+            timeoutSeconds: isRender ? 6 : 2,
+            receiveTimeoutSeconds: 8,
+          );
+          final res = await dio.get(
+            '/weather/historical-baseline',
+            queryParameters: {'lat': lat, 'lon': lon},
+          );
+          if (res.statusCode == 200 && res.data is Map) {
+            _resolvedBaseUrl = baseUrl;
+            return Map<String, dynamic>.from(res.data as Map);
+          }
+        } catch (_) {}
+      }
+    }
+    return {
+      'status': 'offline_fallback',
+      'location': {'lat': lat, 'lon': lon},
+      'message': 'Connect to WeatherGPT backend to inspect calibrated ERA5/IMD rainfall thresholds.',
+    };
+  }
 }

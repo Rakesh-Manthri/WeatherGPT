@@ -7,30 +7,38 @@ class BhuvanOverlayPanel extends StatelessWidget {
   final bool showLulc;
   final bool showSlope;
   final bool showBoundaries;
+  final bool showWaterBodies;
   final double opacity;
   final bool isLoadingVulnerability;
   final bool isBackendOffline;
+  final int lakeCount;
   final Map<String, dynamic>? vulnerability;
   final VoidCallback onToggleLulc;
   final VoidCallback onToggleSlope;
   final VoidCallback onToggleBoundaries;
+  final VoidCallback onToggleWaterBodies;
   final ValueChanged<double> onOpacityChanged;
   final VoidCallback onInspectCenter;
+  final VoidCallback onOpenLakesSheet;
 
   const BhuvanOverlayPanel({
     super.key,
     required this.showLulc,
     required this.showSlope,
     required this.showBoundaries,
+    this.showWaterBodies = false,
     required this.opacity,
     required this.isLoadingVulnerability,
     required this.isBackendOffline,
+    this.lakeCount = 0,
     required this.vulnerability,
     required this.onToggleLulc,
     required this.onToggleSlope,
     required this.onToggleBoundaries,
+    required this.onToggleWaterBodies,
     required this.onOpacityChanged,
     required this.onInspectCenter,
+    required this.onOpenLakesSheet,
   });
 
   Color _levelColor(String level) {
@@ -91,6 +99,28 @@ class BhuvanOverlayPanel extends StatelessWidget {
                 ),
               ),
               GestureDetector(
+                onTap: onOpenLakesSheet,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.water_rounded, size: 12, color: Color(0xFF38BDF8)),
+                      const SizedBox(width: 4),
+                      Text(
+                        lakeCount > 0 ? 'Lakes ($lakeCount)' : 'Lakes & Rain',
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
                 onTap: onInspectCenter,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -140,6 +170,13 @@ class BhuvanOverlayPanel extends StatelessWidget {
                   selected: showBoundaries,
                   accent: const Color(0xFF38BDF8),
                   onTap: onToggleBoundaries,
+                ),
+                const SizedBox(width: 6),
+                _LayerChip(
+                  label: 'Water Bodies',
+                  selected: showWaterBodies,
+                  accent: const Color(0xFF0EA5E9),
+                  onTap: onToggleWaterBodies,
                 ),
               ],
             ),

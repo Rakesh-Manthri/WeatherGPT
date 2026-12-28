@@ -7,6 +7,8 @@ from .weathernext_service import weathernext_service
 from .spatial_downscaling import spatial_downscaling_engine
 from .panchangam_service import panchangam_service
 from .bhuvan_service import bhuvan_service
+from .water_body_service import water_body_service
+from .threshold_service import threshold_service
 import asyncio
 
 def _resolve_location_with_name(location: str) -> tuple[float, float, str] | None:
@@ -182,6 +184,38 @@ def get_terrain_vulnerability(location: str) -> str:
     except Exception as exc:
         return f"Unable to compute Bhuvan terrain vulnerability for {location}: {exc}"
 
+def get_nearby_water_bodies(location: str) -> str:
+    """
+    Checks tracked Hyderabad/HMDA lakes and tanks from ISRO/NRSC Bhuvan SISDP v2
+    within 3 km of a location, reporting area, status, and GEE MNDWI shrinkage trend if available.
+    Input: city/neighborhood name or 'latitude,longitude'.
+    """
+    try:
+        resolved = _resolve_location_with_name(location)
+        if resolved is None:
+            return f"Could not resolve coordinates for '{location}' to check water bodies."
+        lat, lon, _ = resolved
+        risk = water_body_service.get_nearby_water_body_risk(lat, lon, radius_km=3.0)
+        return water_body_service.format_for_ai(risk)
+    except Exception as exc:
+        return f"Unable to check nearby water bodies for {location}: {exc}"
+
+def get_historical_rainfall_baseline(location: str) -> str:
+    """
+    Retrieves 45-year (1981–2025) Open-Meteo ERA5 extreme-rainfall return periods
+    (Gumbel EV1) and IMD-capped 24h alert thresholds for the nearest Telangana district.
+    Input: city/district name or 'latitude,longitude'.
+    """
+    try:
+        resolved = _resolve_location_with_name(location)
+        if resolved is None:
+            return f"Could not resolve coordinates for '{location}' to fetch rainfall baseline."
+        lat, lon, _ = resolved
+        baseline = threshold_service.get_baseline(lat, lon)
+        return threshold_service.format_for_ai(baseline)
+    except Exception as exc:
+        return f"Unable to fetch historical rainfall baseline for {location}: {exc}"
+
 # --- Agent Setup ---
 
 class WeatherAIAgent:
@@ -196,6 +230,8 @@ class WeatherAIAgent:
             get_hyperlocal_downscaled_forecast,
             get_panchangam_weather_fusion,
             get_terrain_vulnerability,
+            get_nearby_water_bodies,
+            get_historical_rainfall_baseline,
         ]
         self.primary_model = 'gemini-3.5-flash-lite'
         self.fallback_model = 'gemini-3.5-flash'
@@ -222,8 +258,9 @@ class WeatherAIAgent:
                     "You are WeatherGPT, an advanced domain-specialized AI meteorological assistant "
                     "powered by hyper-local 1km Spatial Downscaling (SRTM elevation + ESA WorldCover UHI/canopy + coastal moderation), "
                     "ISRO/NRSC Bhuvan Phase A LULC & Telangana slope flood-vulnerability signals, "
+                    "tracked Bhuvan SISDP v2 water bodies, 45-year Open-Meteo ERA5 extreme-rainfall baselines capped to IMD classes, "
                     "and a Hybrid Panchangam + Weather RAG pipeline (astronomical Drik Tithi, Nakshatra, Muhurtham, and agro-meteorological alignment). "
-                    "When [Bhuvan Terrain & LULC Vulnerability ...] context is present or flood/waterlogging risk is asked, cite the land-cover class, slope band, risk level, and ISRO/NRSC Bhuvan source explicitly. "
+                    "When [Bhuvan Terrain & LULC Vulnerability ...], [Nearby Water Bodies ...], or [Historical Rainfall Baseline ...] context is present or flood/waterlogging risk is asked, cite the land-cover class, slope band, lake details, return periods, calibrated thresholds, and exact source caveats (e.g. ERA5 convective smoothing vs IMD gauges). "
                     "Location accuracy rule: When [Requested Target Location: <Place> ...] is present, ALWAYS answer strictly for that requested place. "
                     "When [Live Meteorological Telemetry for user's current GPS location ...] is present without a [Requested Target Location], "
                     "only use those readings if the user is asking about their current/local weather; if the user mentions ANY specific city, town, or place "

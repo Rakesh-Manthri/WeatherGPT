@@ -42,6 +42,8 @@ class AlertVerifier {
     'user_distance_km',
     'is_within_geofence',
     'terrain_vulnerability',
+    'threshold_calibration',
+    'nearby_water_bodies',
   };
 
   /// Deterministically serializes JSON payload for canonical HMAC verification.

@@ -1,0 +1,2758 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-28T13:40:59.291438+00:00",
+  "source_dataset": "Open-Meteo Historical Weather API (ECMWF ERA5 0.25\u00b0)",
+  "years_covered": "1981-2025",
+  "statistical_method": "Gumbel (Extreme Value Type I) Method of Moments on Annual Maxima Series",
+  "imd_intensity_reference_mm": {
+    "light_min": 2.5,
+    "moderate_min": 15.6,
+    "heavy_min": 64.5,
+    "very_heavy_min": 115.6,
+    "extremely_heavy_min": 204.5
+  },
+  "imd_validation": {
+    "status": "pending_local_download",
+    "portal": "https://www.imdpune.gov.in/cmpg/Griddata/Rainfall_25_NetCDF.html",
+    "note": "IMD Pune 0.25\u00b0 daily gridded NetCDF portal is reachable online, but yearly files were not provided locally. Re-run with --imd-netcdf-dir <path> to compute direct IMD-vs-ERA5 quantile bias adjustment."
+  },
+  "bias_disclosure": "ERA5 (0.25\u00b0 grid) smooths localized urban convective extremes. For example, during the Oct 13\u201314, 2020 Hyderabad floods, ERA5 recorded ~80.5 mm/day while IMD/TSDPS gauges recorded ~192\u2013324 mm/day. Operational thresholds are conservatively capped at IMD gauge intensity classes until local IMD 0.25\u00b0 NetCDF validation is merged.",
+  "districts": {
+    "hyderabad": {
+      "id": "hyderabad",
+      "name": "Hyderabad",
+      "lat": 17.385,
+      "lon": 78.4867,
+      "grid_lat": 17.398945,
+      "grid_lon": 78.457085,
+      "elevation_m": 505.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 16.8,
+        "p95": 24.5,
+        "p99": 47.9
+      },
+      "mean_annual_rainfall_mm": 759.1,
+      "monthly_climatology_mm": {
+        "01": 5.9,
+        "02": 3.4,
+        "03": 10.1,
+        "04": 15.4,
+        "05": 25.3,
+        "06": 108.9,
+        "07": 175.5,
+        "08": 161.4,
+        "09": 134.6,
+        "10": 91.6,
+        "11": 21.1,
+        "12": 5.9
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 44.97,
+          "scale_beta_mm": 20.74,
+          "ams_mean_mm": 56.9,
+          "ams_std_mm": 26.6,
+          "ams_max_mm": 154.1,
+          "return_levels_mm": {
+            "2yr": 52.6,
+            "5yr": 76.1,
+            "10yr": 91.7,
+            "25yr": 111.3,
+            "50yr": 125.9,
+            "100yr": 140.4
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              45.4,
+              59.7
+            ],
+            "5yr": [
+              64.1,
+              88.1
+            ],
+            "10yr": [
+              75.4,
+              107.9
+            ],
+            "25yr": [
+              89.4,
+              133.2
+            ],
+            "50yr": [
+              99.7,
+              152.1
+            ],
+            "100yr": [
+              109.9,
+              170.9
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 69.21,
+          "scale_beta_mm": 24.31,
+          "ams_mean_mm": 83.2,
+          "ams_std_mm": 31.2,
+          "ams_max_mm": 181.4,
+          "return_levels_mm": {
+            "2yr": 78.1,
+            "5yr": 105.7,
+            "10yr": 123.9,
+            "25yr": 147.0,
+            "50yr": 164.1,
+            "100yr": 181.0
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              69.8,
+              86.5
+            ],
+            "5yr": [
+              91.6,
+              119.7
+            ],
+            "10yr": [
+              104.9,
+              142.9
+            ],
+            "25yr": [
+              121.3,
+              172.6
+            ],
+            "50yr": [
+              133.4,
+              194.7
+            ],
+            "100yr": [
+              145.3,
+              216.8
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 83.47,
+          "scale_beta_mm": 26.7,
+          "ams_mean_mm": 98.9,
+          "ams_std_mm": 34.2,
+          "ams_max_mm": 198.5,
+          "return_levels_mm": {
+            "2yr": 93.3,
+            "5yr": 123.5,
+            "10yr": 143.6,
+            "25yr": 168.9,
+            "50yr": 187.7,
+            "100yr": 206.3
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              84.1,
+              102.4
+            ],
+            "5yr": [
+              108.1,
+              139.0
+            ],
+            "10yr": [
+              122.7,
+              164.5
+            ],
+            "25yr": [
+              140.7,
+              197.1
+            ],
+            "50yr": [
+              154.0,
+              221.4
+            ],
+            "100yr": [
+              167.0,
+              245.6
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 52.6,
+        "warning_24h_mm": 76.1,
+        "critical_24h_mm": 111.3,
+        "advisory_72h_mm": 93.3,
+        "warning_72h_mm": 123.5,
+        "critical_72h_mm": 168.9,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 1989,
+          "end_date": "1989-06-28",
+          "rain_1d_mm": 154.1,
+          "antecedent_7d_mm": 21.7
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-24",
+          "rain_1d_mm": 128.0,
+          "antecedent_7d_mm": 50.0
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_1d_mm": 108.8,
+          "antecedent_7d_mm": 85.4
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_1d_mm": 86.2,
+          "antecedent_7d_mm": 66.2
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-10-07",
+          "rain_1d_mm": 84.5,
+          "antecedent_7d_mm": 60.5
+        },
+        {
+          "year": 2023,
+          "end_date": "2023-07-27",
+          "rain_1d_mm": 82.7,
+          "antecedent_7d_mm": 117.9
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_1d_mm": 80.5,
+          "antecedent_7d_mm": 70.0
+        },
+        {
+          "year": 2014,
+          "end_date": "2014-10-26",
+          "rain_1d_mm": 77.2,
+          "antecedent_7d_mm": 23.4
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1989,
+          "end_date": "1989-06-29",
+          "rain_3d_mm": 198.5,
+          "antecedent_7d_mm": 4.6
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_3d_mm": 172.9,
+          "antecedent_7d_mm": 24.2
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-25",
+          "rain_3d_mm": 166.7,
+          "antecedent_7d_mm": 28.2
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_3d_mm": 162.6,
+          "antecedent_7d_mm": 77.9
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_3d_mm": 152.3,
+          "antecedent_7d_mm": 4.8
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_3d_mm": 132.9,
+          "antecedent_7d_mm": 17.6
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-10",
+          "rain_3d_mm": 123.1,
+          "antecedent_7d_mm": 64.5
+        },
+        {
+          "year": 2023,
+          "end_date": "2023-07-27",
+          "rain_3d_mm": 122.6,
+          "antecedent_7d_mm": 135.9
+        }
+      ],
+      "historical_benchmarks": [
+        {
+          "event": "October 2020 Hyderabad Floods",
+          "window": "2020-10-10 to 2020-10-15",
+          "era5_peak_1d_mm": 80.5,
+          "era5_peak_date": "2020-10-13",
+          "era5_cumulative_mm": 153.9,
+          "imd_reference_note": "Extreme urban deluge; IMD/TSDPS stations reported ~192\u2013324 mm in 24h on 13\u201314 Oct 2020."
+        },
+        {
+          "event": "September 2016 Hyderabad Urban Floods",
+          "window": "2016-09-20 to 2016-09-26",
+          "era5_peak_1d_mm": 46.1,
+          "era5_peak_date": "2016-09-23",
+          "era5_cumulative_mm": 124.0,
+          "imd_reference_note": "Multi-day convective spells triggering widespread lake overflows across Hyderabad/Secunderabad."
+        }
+      ]
+    },
+    "medchal_malkajgiri": {
+      "id": "medchal_malkajgiri",
+      "name": "Medchal-Malkajgiri",
+      "lat": 17.6297,
+      "lon": 78.4814,
+      "grid_lat": 17.60984,
+      "grid_lon": 78.510635,
+      "elevation_m": 589.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 17.4,
+        "p95": 24.4,
+        "p99": 52.2
+      },
+      "mean_annual_rainfall_mm": 826.0,
+      "monthly_climatology_mm": {
+        "01": 6.8,
+        "02": 3.5,
+        "03": 11.8,
+        "04": 17.8,
+        "05": 25.3,
+        "06": 121.9,
+        "07": 191.8,
+        "08": 179.4,
+        "09": 144.5,
+        "10": 96.7,
+        "11": 21.1,
+        "12": 5.4
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 48.07,
+          "scale_beta_mm": 28.91,
+          "ams_mean_mm": 64.8,
+          "ams_std_mm": 37.1,
+          "ams_max_mm": 213.4,
+          "return_levels_mm": {
+            "2yr": 58.7,
+            "5yr": 91.4,
+            "10yr": 113.1,
+            "25yr": 140.5,
+            "50yr": 160.9,
+            "100yr": 181.1
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              48.7,
+              68.6
+            ],
+            "5yr": [
+              74.7,
+              108.2
+            ],
+            "10yr": [
+              90.5,
+              135.8
+            ],
+            "25yr": [
+              110.0,
+              171.0
+            ],
+            "50yr": [
+              124.4,
+              197.4
+            ],
+            "100yr": [
+              138.6,
+              223.6
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 70.26,
+          "scale_beta_mm": 34.46,
+          "ams_mean_mm": 90.2,
+          "ams_std_mm": 44.2,
+          "ams_max_mm": 257.5,
+          "return_levels_mm": {
+            "2yr": 82.9,
+            "5yr": 122.0,
+            "10yr": 147.8,
+            "25yr": 180.5,
+            "50yr": 204.7,
+            "100yr": 228.8
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              71.0,
+              94.7
+            ],
+            "5yr": [
+              102.0,
+              141.9
+            ],
+            "10yr": [
+              120.9,
+              174.8
+            ],
+            "25yr": [
+              144.1,
+              216.9
+            ],
+            "50yr": [
+              161.2,
+              248.2
+            ],
+            "100yr": [
+              178.1,
+              279.5
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 84.68,
+          "scale_beta_mm": 37.33,
+          "ams_mean_mm": 106.2,
+          "ams_std_mm": 47.9,
+          "ams_max_mm": 291.1,
+          "return_levels_mm": {
+            "2yr": 98.4,
+            "5yr": 140.7,
+            "10yr": 168.7,
+            "25yr": 204.1,
+            "50yr": 230.3,
+            "100yr": 256.4
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              85.5,
+              111.2
+            ],
+            "5yr": [
+              119.0,
+              162.3
+            ],
+            "10yr": [
+              139.5,
+              197.9
+            ],
+            "25yr": [
+              164.7,
+              243.5
+            ],
+            "50yr": [
+              183.2,
+              277.5
+            ],
+            "100yr": [
+              201.5,
+              311.3
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 58.7,
+        "warning_24h_mm": 91.4,
+        "critical_24h_mm": 140.5,
+        "advisory_72h_mm": 98.4,
+        "warning_72h_mm": 140.7,
+        "critical_72h_mm": 204.1,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_1d_mm": 213.4,
+          "antecedent_7d_mm": 109.6
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-06-28",
+          "rain_1d_mm": 183.8,
+          "antecedent_7d_mm": 26.4
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_1d_mm": 121.2,
+          "antecedent_7d_mm": 60.4
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-24",
+          "rain_1d_mm": 111.3,
+          "antecedent_7d_mm": 52.8
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_1d_mm": 91.2,
+          "antecedent_7d_mm": 55.6
+        },
+        {
+          "year": 1995,
+          "end_date": "1995-10-18",
+          "rain_1d_mm": 87.9,
+          "antecedent_7d_mm": 114.3
+        },
+        {
+          "year": 2011,
+          "end_date": "2011-07-13",
+          "rain_1d_mm": 84.8,
+          "antecedent_7d_mm": 36.5
+        },
+        {
+          "year": 1994,
+          "end_date": "1994-10-06",
+          "rain_1d_mm": 84.4,
+          "antecedent_7d_mm": 62.3
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_3d_mm": 291.1,
+          "antecedent_7d_mm": 36.5
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-06-29",
+          "rain_3d_mm": 241.1,
+          "antecedent_7d_mm": 6.0
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_3d_mm": 181.5,
+          "antecedent_7d_mm": 5.5
+        },
+        {
+          "year": 1995,
+          "end_date": "1995-10-19",
+          "rain_3d_mm": 173.0,
+          "antecedent_7d_mm": 64.3
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_3d_mm": 166.2,
+          "antecedent_7d_mm": 64.0
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-25",
+          "rain_3d_mm": 150.4,
+          "antecedent_7d_mm": 30.7
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_3d_mm": 148.2,
+          "antecedent_7d_mm": 83.1
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-10",
+          "rain_3d_mm": 138.5,
+          "antecedent_7d_mm": 70.6
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "rangareddy": {
+      "id": "rangareddy",
+      "name": "Rangareddy",
+      "lat": 17.2912,
+      "lon": 78.3803,
+      "grid_lat": 17.258347,
+      "grid_lon": 78.392685,
+      "elevation_m": 554.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 16.5,
+        "p95": 24.5,
+        "p99": 45.7
+      },
+      "mean_annual_rainfall_mm": 723.1,
+      "monthly_climatology_mm": {
+        "01": 6.6,
+        "02": 3.3,
+        "03": 10.4,
+        "04": 15.7,
+        "05": 25.4,
+        "06": 100.4,
+        "07": 161.2,
+        "08": 149.0,
+        "09": 128.2,
+        "10": 91.7,
+        "11": 25.0,
+        "12": 6.2
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 44.73,
+          "scale_beta_mm": 19.79,
+          "ams_mean_mm": 56.2,
+          "ams_std_mm": 25.4,
+          "ams_max_mm": 126.3,
+          "return_levels_mm": {
+            "2yr": 52.0,
+            "5yr": 74.4,
+            "10yr": 89.3,
+            "25yr": 108.0,
+            "50yr": 122.0,
+            "100yr": 135.8
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              45.2,
+              58.8
+            ],
+            "5yr": [
+              63.0,
+              85.9
+            ],
+            "10yr": [
+              73.8,
+              104.8
+            ],
+            "25yr": [
+              87.2,
+              128.9
+            ],
+            "50yr": [
+              97.0,
+              146.9
+            ],
+            "100yr": [
+              106.7,
+              164.9
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 68.66,
+          "scale_beta_mm": 25.94,
+          "ams_mean_mm": 83.6,
+          "ams_std_mm": 33.3,
+          "ams_max_mm": 190.1,
+          "return_levels_mm": {
+            "2yr": 78.2,
+            "5yr": 107.6,
+            "10yr": 127.0,
+            "25yr": 151.6,
+            "50yr": 169.9,
+            "100yr": 188.0
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              69.2,
+              87.1
+            ],
+            "5yr": [
+              92.5,
+              122.6
+            ],
+            "10yr": [
+              106.7,
+              147.3
+            ],
+            "25yr": [
+              124.3,
+              179.0
+            ],
+            "50yr": [
+              137.1,
+              202.6
+            ],
+            "100yr": [
+              149.9,
+              226.1
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 80.37,
+          "scale_beta_mm": 28.38,
+          "ams_mean_mm": 96.8,
+          "ams_std_mm": 36.4,
+          "ams_max_mm": 207.2,
+          "return_levels_mm": {
+            "2yr": 90.8,
+            "5yr": 122.9,
+            "10yr": 144.2,
+            "25yr": 171.2,
+            "50yr": 191.1,
+            "100yr": 210.9
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              81.0,
+              100.5
+            ],
+            "5yr": [
+              106.5,
+              139.4
+            ],
+            "10yr": [
+              122.0,
+              166.4
+            ],
+            "25yr": [
+              141.2,
+              201.1
+            ],
+            "50yr": [
+              155.3,
+              226.9
+            ],
+            "100yr": [
+              169.2,
+              252.7
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 52.0,
+        "warning_24h_mm": 74.4,
+        "critical_24h_mm": 108.0,
+        "advisory_72h_mm": 90.8,
+        "warning_72h_mm": 122.9,
+        "critical_72h_mm": 171.2,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 2000,
+          "end_date": "2000-08-24",
+          "rain_1d_mm": 126.3,
+          "antecedent_7d_mm": 45.7
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-06-28",
+          "rain_1d_mm": 117.5,
+          "antecedent_7d_mm": 19.4
+        },
+        {
+          "year": 1994,
+          "end_date": "1994-11-01",
+          "rain_1d_mm": 100.0,
+          "antecedent_7d_mm": 25.2
+        },
+        {
+          "year": 2014,
+          "end_date": "2014-10-26",
+          "rain_1d_mm": 94.4,
+          "antecedent_7d_mm": 25.4
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_1d_mm": 93.9,
+          "antecedent_7d_mm": 49.2
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-01",
+          "rain_1d_mm": 93.5,
+          "antecedent_7d_mm": 69.3
+        },
+        {
+          "year": 2012,
+          "end_date": "2012-10-02",
+          "rain_1d_mm": 91.7,
+          "antecedent_7d_mm": 51.6
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_1d_mm": 90.9,
+          "antecedent_7d_mm": 170.0
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1994,
+          "end_date": "1994-11-02",
+          "rain_3d_mm": 207.2,
+          "antecedent_7d_mm": 14.0
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_3d_mm": 179.6,
+          "antecedent_7d_mm": 98.7
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-25",
+          "rain_3d_mm": 162.4,
+          "antecedent_7d_mm": 22.9
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-06-29",
+          "rain_3d_mm": 158.9,
+          "antecedent_7d_mm": 6.0
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-10-06",
+          "rain_3d_mm": 141.5,
+          "antecedent_7d_mm": 29.8
+        },
+        {
+          "year": 2012,
+          "end_date": "2012-10-02",
+          "rain_3d_mm": 140.3,
+          "antecedent_7d_mm": 3.1
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-02",
+          "rain_3d_mm": 138.6,
+          "antecedent_7d_mm": 51.9
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_3d_mm": 129.9,
+          "antecedent_7d_mm": 13.2
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "sangareddy": {
+      "id": "sangareddy",
+      "name": "Sangareddy",
+      "lat": 17.6197,
+      "lon": 78.0867,
+      "grid_lat": 17.60984,
+      "grid_lon": 78.07543,
+      "elevation_m": 513.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 17.7,
+        "p95": 25.2,
+        "p99": 48.5
+      },
+      "mean_annual_rainfall_mm": 871.5,
+      "monthly_climatology_mm": {
+        "01": 7.1,
+        "02": 2.8,
+        "03": 10.8,
+        "04": 16.3,
+        "05": 28.9,
+        "06": 128.6,
+        "07": 205.6,
+        "08": 194.0,
+        "09": 162.6,
+        "10": 90.3,
+        "11": 18.8,
+        "12": 5.7
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 50.48,
+          "scale_beta_mm": 29.56,
+          "ams_mean_mm": 67.5,
+          "ams_std_mm": 37.9,
+          "ams_max_mm": 197.6,
+          "return_levels_mm": {
+            "2yr": 61.3,
+            "5yr": 94.8,
+            "10yr": 117.0,
+            "25yr": 145.0,
+            "50yr": 165.8,
+            "100yr": 186.4
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              51.2,
+              71.5
+            ],
+            "5yr": [
+              77.7,
+              111.9
+            ],
+            "10yr": [
+              93.9,
+              140.1
+            ],
+            "25yr": [
+              113.8,
+              176.2
+            ],
+            "50yr": [
+              128.5,
+              203.1
+            ],
+            "100yr": [
+              143.0,
+              229.9
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 75.34,
+          "scale_beta_mm": 33.54,
+          "ams_mean_mm": 94.7,
+          "ams_std_mm": 43.0,
+          "ams_max_mm": 217.1,
+          "return_levels_mm": {
+            "2yr": 87.6,
+            "5yr": 125.6,
+            "10yr": 150.8,
+            "25yr": 182.6,
+            "50yr": 206.2,
+            "100yr": 229.6
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              76.1,
+              99.2
+            ],
+            "5yr": [
+              106.2,
+              145.1
+            ],
+            "10yr": [
+              124.6,
+              177.0
+            ],
+            "25yr": [
+              147.2,
+              218.0
+            ],
+            "50yr": [
+              163.9,
+              248.5
+            ],
+            "100yr": [
+              180.3,
+              278.9
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 89.99,
+          "scale_beta_mm": 33.99,
+          "ams_mean_mm": 109.6,
+          "ams_std_mm": 43.6,
+          "ams_max_mm": 230.1,
+          "return_levels_mm": {
+            "2yr": 102.4,
+            "5yr": 141.0,
+            "10yr": 166.5,
+            "25yr": 198.7,
+            "50yr": 222.6,
+            "100yr": 246.3
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              90.8,
+              114.1
+            ],
+            "5yr": [
+              121.3,
+              160.7
+            ],
+            "10yr": [
+              139.9,
+              193.1
+            ],
+            "25yr": [
+              162.8,
+              234.5
+            ],
+            "50yr": [
+              179.7,
+              265.5
+            ],
+            "100yr": [
+              196.4,
+              296.3
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 61.3,
+        "warning_24h_mm": 94.8,
+        "critical_24h_mm": 145.0,
+        "advisory_72h_mm": 102.4,
+        "warning_72h_mm": 141.0,
+        "critical_72h_mm": 198.7,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 1989,
+          "end_date": "1989-06-28",
+          "rain_1d_mm": 197.6,
+          "antecedent_7d_mm": 24.0
+        },
+        {
+          "year": 1992,
+          "end_date": "1992-09-01",
+          "rain_1d_mm": 158.3,
+          "antecedent_7d_mm": 19.1
+        },
+        {
+          "year": 2021,
+          "end_date": "2021-09-07",
+          "rain_1d_mm": 136.2,
+          "antecedent_7d_mm": 59.2
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_1d_mm": 134.7,
+          "antecedent_7d_mm": 158.6
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-01",
+          "rain_1d_mm": 119.4,
+          "antecedent_7d_mm": 57.5
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-10-06",
+          "rain_1d_mm": 109.8,
+          "antecedent_7d_mm": 107.8
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-07-29",
+          "rain_1d_mm": 107.3,
+          "antecedent_7d_mm": 98.3
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_1d_mm": 106.7,
+          "antecedent_7d_mm": 43.6
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1989,
+          "end_date": "1989-06-29",
+          "rain_3d_mm": 230.1,
+          "antecedent_7d_mm": 9.5
+        },
+        {
+          "year": 1992,
+          "end_date": "1992-09-02",
+          "rain_3d_mm": 221.3,
+          "antecedent_7d_mm": 14.9
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_3d_mm": 199.2,
+          "antecedent_7d_mm": 112.1
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-02",
+          "rain_3d_mm": 171.3,
+          "antecedent_7d_mm": 43.0
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-10-06",
+          "rain_3d_mm": 163.1,
+          "antecedent_7d_mm": 55.4
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-10",
+          "rain_3d_mm": 162.6,
+          "antecedent_7d_mm": 76.5
+        },
+        {
+          "year": 2021,
+          "end_date": "2021-09-07",
+          "rain_3d_mm": 152.7,
+          "antecedent_7d_mm": 101.2
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_3d_mm": 150.0,
+          "antecedent_7d_mm": 4.1
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "warangal": {
+      "id": "warangal",
+      "name": "Warangal",
+      "lat": 17.9689,
+      "lon": 79.5941,
+      "grid_lat": 17.961334,
+      "grid_lon": 79.591835,
+      "elevation_m": 265.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 20.8,
+        "p95": 29.9,
+        "p99": 66.9
+      },
+      "mean_annual_rainfall_mm": 993.7,
+      "monthly_climatology_mm": {
+        "01": 10.7,
+        "02": 7.3,
+        "03": 12.7,
+        "04": 16.6,
+        "05": 28.5,
+        "06": 139.6,
+        "07": 265.1,
+        "08": 227.9,
+        "09": 162.1,
+        "10": 94.1,
+        "11": 20.9,
+        "12": 8.2
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 57.56,
+          "scale_beta_mm": 45.46,
+          "ams_mean_mm": 83.8,
+          "ams_std_mm": 58.3,
+          "ams_max_mm": 335.1,
+          "return_levels_mm": {
+            "2yr": 74.2,
+            "5yr": 125.7,
+            "10yr": 159.9,
+            "25yr": 202.9,
+            "50yr": 234.9,
+            "100yr": 266.7
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              58.6,
+              89.9
+            ],
+            "5yr": [
+              99.4,
+              152.1
+            ],
+            "10yr": [
+              124.3,
+              195.4
+            ],
+            "25yr": [
+              155.0,
+              250.9
+            ],
+            "50yr": [
+              177.5,
+              292.3
+            ],
+            "100yr": [
+              199.8,
+              333.5
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 89.28,
+          "scale_beta_mm": 55.88,
+          "ams_mean_mm": 121.5,
+          "ams_std_mm": 71.7,
+          "ams_max_mm": 406.1,
+          "return_levels_mm": {
+            "2yr": 109.8,
+            "5yr": 173.1,
+            "10yr": 215.0,
+            "25yr": 268.0,
+            "50yr": 307.3,
+            "100yr": 346.3
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              90.5,
+              129.0
+            ],
+            "5yr": [
+              140.7,
+              205.5
+            ],
+            "10yr": [
+              171.3,
+              258.8
+            ],
+            "25yr": [
+              209.1,
+              327.0
+            ],
+            "50yr": [
+              236.8,
+              377.9
+            ],
+            "100yr": [
+              264.2,
+              428.5
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 112.87,
+          "scale_beta_mm": 57.64,
+          "ams_mean_mm": 146.1,
+          "ams_std_mm": 73.9,
+          "ams_max_mm": 410.1,
+          "return_levels_mm": {
+            "2yr": 134.0,
+            "5yr": 199.3,
+            "10yr": 242.6,
+            "25yr": 297.2,
+            "50yr": 337.8,
+            "100yr": 378.0
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              114.2,
+              153.8
+            ],
+            "5yr": [
+              165.9,
+              232.7
+            ],
+            "10yr": [
+              197.5,
+              287.7
+            ],
+            "25yr": [
+              236.4,
+              358.0
+            ],
+            "50yr": [
+              265.0,
+              410.5
+            ],
+            "100yr": [
+              293.3,
+              462.8
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 64.5,
+        "warning_24h_mm": 115.6,
+        "critical_24h_mm": 202.9,
+        "advisory_72h_mm": 134.0,
+        "warning_72h_mm": 199.3,
+        "critical_72h_mm": 297.2,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 2010,
+          "end_date": "2010-07-29",
+          "rain_1d_mm": 335.1,
+          "antecedent_7d_mm": 93.6
+        },
+        {
+          "year": 2025,
+          "end_date": "2025-10-29",
+          "rain_1d_mm": 189.1,
+          "antecedent_7d_mm": 57.3
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-09",
+          "rain_1d_mm": 183.7,
+          "antecedent_7d_mm": 63.3
+        },
+        {
+          "year": 2017,
+          "end_date": "2017-08-19",
+          "rain_1d_mm": 175.7,
+          "antecedent_7d_mm": 84.4
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-06-15",
+          "rain_1d_mm": 165.0,
+          "antecedent_7d_mm": 62.6
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-20",
+          "rain_1d_mm": 150.9,
+          "antecedent_7d_mm": 44.7
+        },
+        {
+          "year": 2023,
+          "end_date": "2023-07-27",
+          "rain_1d_mm": 141.7,
+          "antecedent_7d_mm": 201.4
+        },
+        {
+          "year": 2002,
+          "end_date": "2002-08-23",
+          "rain_1d_mm": 120.8,
+          "antecedent_7d_mm": 46.4
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 2010,
+          "end_date": "2010-07-30",
+          "rain_3d_mm": 410.1,
+          "antecedent_7d_mm": 101.8
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-10",
+          "rain_3d_mm": 276.9,
+          "antecedent_7d_mm": 44.8
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-11",
+          "rain_3d_mm": 256.2,
+          "antecedent_7d_mm": 137.9
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-07-10",
+          "rain_3d_mm": 248.2,
+          "antecedent_7d_mm": 4.0
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_3d_mm": 234.6,
+          "antecedent_7d_mm": 71.7
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_3d_mm": 232.1,
+          "antecedent_7d_mm": 69.6
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-06-15",
+          "rain_3d_mm": 224.7,
+          "antecedent_7d_mm": 2.9
+        },
+        {
+          "year": 2023,
+          "end_date": "2023-07-28",
+          "rain_3d_mm": 220.6,
+          "antecedent_7d_mm": 215.8
+        }
+      ],
+      "historical_benchmarks": [
+        {
+          "event": "July 2023 Telangana Floods",
+          "window": "2023-07-24 to 2023-07-29",
+          "era5_peak_1d_mm": 141.7,
+          "era5_peak_date": "2023-07-27",
+          "era5_cumulative_mm": 248.8,
+          "imd_reference_note": "Severe monsoon surge across northern/eastern Telangana including Warangal and Mulugu."
+        }
+      ]
+    },
+    "khammam": {
+      "id": "khammam",
+      "name": "Khammam",
+      "lat": 17.2473,
+      "lon": 80.1514,
+      "grid_lat": 17.258347,
+      "grid_lon": 80.12512,
+      "elevation_m": 130.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 21.5,
+        "p95": 30.4,
+        "p99": 61.9
+      },
+      "mean_annual_rainfall_mm": 1026.0,
+      "monthly_climatology_mm": {
+        "01": 9.1,
+        "02": 6.3,
+        "03": 9.8,
+        "04": 11.5,
+        "05": 46.3,
+        "06": 137.5,
+        "07": 247.1,
+        "08": 213.2,
+        "09": 189.6,
+        "10": 111.6,
+        "11": 31.9,
+        "12": 12.1
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 59.28,
+          "scale_beta_mm": 45.51,
+          "ams_mean_mm": 85.5,
+          "ams_std_mm": 58.4,
+          "ams_max_mm": 375.7,
+          "return_levels_mm": {
+            "2yr": 76.0,
+            "5yr": 127.5,
+            "10yr": 161.7,
+            "25yr": 204.8,
+            "50yr": 236.9,
+            "100yr": 268.6
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              60.3,
+              91.6
+            ],
+            "5yr": [
+              101.2,
+              153.9
+            ],
+            "10yr": [
+              126.1,
+              197.3
+            ],
+            "25yr": [
+              156.8,
+              252.9
+            ],
+            "50yr": [
+              179.4,
+              294.3
+            ],
+            "100yr": [
+              201.7,
+              335.5
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 92.26,
+          "scale_beta_mm": 52.76,
+          "ams_mean_mm": 122.7,
+          "ams_std_mm": 67.7,
+          "ams_max_mm": 398.2,
+          "return_levels_mm": {
+            "2yr": 111.6,
+            "5yr": 171.4,
+            "10yr": 211.0,
+            "25yr": 261.0,
+            "50yr": 298.1,
+            "100yr": 335.0
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              93.5,
+              129.7
+            ],
+            "5yr": [
+              140.8,
+              202.0
+            ],
+            "10yr": [
+              169.7,
+              252.3
+            ],
+            "25yr": [
+              205.4,
+              316.7
+            ],
+            "50yr": [
+              231.5,
+              364.7
+            ],
+            "100yr": [
+              257.4,
+              412.5
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 110.31,
+          "scale_beta_mm": 58.46,
+          "ams_mean_mm": 144.1,
+          "ams_std_mm": 75.0,
+          "ams_max_mm": 411.5,
+          "return_levels_mm": {
+            "2yr": 131.7,
+            "5yr": 198.0,
+            "10yr": 241.9,
+            "25yr": 297.3,
+            "50yr": 338.4,
+            "100yr": 379.2
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              111.6,
+              151.8
+            ],
+            "5yr": [
+              164.1,
+              231.9
+            ],
+            "10yr": [
+              196.1,
+              287.6
+            ],
+            "25yr": [
+              235.6,
+              359.0
+            ],
+            "50yr": [
+              264.6,
+              412.2
+            ],
+            "100yr": [
+              293.3,
+              465.2
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 64.5,
+        "warning_24h_mm": 115.6,
+        "critical_24h_mm": 204.5,
+        "advisory_72h_mm": 131.7,
+        "warning_72h_mm": 198.0,
+        "critical_72h_mm": 297.3,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 2010,
+          "end_date": "2010-05-21",
+          "rain_1d_mm": 375.7,
+          "antecedent_7d_mm": 25.8
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-20",
+          "rain_1d_mm": 193.1,
+          "antecedent_7d_mm": 104.7
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-04",
+          "rain_1d_mm": 151.7,
+          "antecedent_7d_mm": 131.5
+        },
+        {
+          "year": 1982,
+          "end_date": "1982-07-19",
+          "rain_1d_mm": 150.3,
+          "antecedent_7d_mm": 22.8
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-09",
+          "rain_1d_mm": 138.7,
+          "antecedent_7d_mm": 98.0
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-06-04",
+          "rain_1d_mm": 138.6,
+          "antecedent_7d_mm": 45.6
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-07-21",
+          "rain_1d_mm": 134.0,
+          "antecedent_7d_mm": 74.7
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-07-29",
+          "rain_1d_mm": 129.5,
+          "antecedent_7d_mm": 97.5
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 2010,
+          "end_date": "2010-05-22",
+          "rain_3d_mm": 411.5,
+          "antecedent_7d_mm": 3.3
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-07-23",
+          "rain_3d_mm": 309.9,
+          "antecedent_7d_mm": 74.7
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_3d_mm": 298.2,
+          "antecedent_7d_mm": 17.5
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-04",
+          "rain_3d_mm": 259.2,
+          "antecedent_7d_mm": 86.4
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-06-06",
+          "rain_3d_mm": 241.0,
+          "antecedent_7d_mm": 45.6
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-05-12",
+          "rain_3d_mm": 238.4,
+          "antecedent_7d_mm": 59.9
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-07-29",
+          "rain_3d_mm": 202.1,
+          "antecedent_7d_mm": 28.1
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-09-14",
+          "rain_3d_mm": 192.1,
+          "antecedent_7d_mm": 31.7
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "nizamabad": {
+      "id": "nizamabad",
+      "name": "Nizamabad",
+      "lat": 18.6725,
+      "lon": 78.0941,
+      "grid_lat": 18.664322,
+      "grid_lon": 78.076546,
+      "elevation_m": 394.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 21.0,
+        "p95": 30.1,
+        "p99": 72.6
+      },
+      "mean_annual_rainfall_mm": 887.8,
+      "monthly_climatology_mm": {
+        "01": 10.7,
+        "02": 3.9,
+        "03": 10.5,
+        "04": 12.0,
+        "05": 16.3,
+        "06": 135.9,
+        "07": 236.3,
+        "08": 222.2,
+        "09": 147.0,
+        "10": 73.7,
+        "11": 13.9,
+        "12": 5.4
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 63.84,
+          "scale_beta_mm": 37.74,
+          "ams_mean_mm": 85.6,
+          "ams_std_mm": 48.4,
+          "ams_max_mm": 252.5,
+          "return_levels_mm": {
+            "2yr": 77.7,
+            "5yr": 120.5,
+            "10yr": 148.8,
+            "25yr": 184.6,
+            "50yr": 211.1,
+            "100yr": 237.5
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              64.7,
+              90.7
+            ],
+            "5yr": [
+              98.6,
+              142.3
+            ],
+            "10yr": [
+              119.3,
+              178.3
+            ],
+            "25yr": [
+              144.8,
+              224.4
+            ],
+            "50yr": [
+              163.5,
+              258.8
+            ],
+            "100yr": [
+              182.0,
+              293.0
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 93.08,
+          "scale_beta_mm": 47.42,
+          "ams_mean_mm": 120.5,
+          "ams_std_mm": 60.8,
+          "ams_max_mm": 300.8,
+          "return_levels_mm": {
+            "2yr": 110.5,
+            "5yr": 164.2,
+            "10yr": 199.8,
+            "25yr": 244.8,
+            "50yr": 278.1,
+            "100yr": 311.2
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              94.2,
+              126.8
+            ],
+            "5yr": [
+              136.7,
+              191.7
+            ],
+            "10yr": [
+              162.7,
+              236.9
+            ],
+            "25yr": [
+              194.7,
+              294.8
+            ],
+            "50yr": [
+              218.3,
+              338.0
+            ],
+            "100yr": [
+              241.5,
+              381.0
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 108.63,
+          "scale_beta_mm": 52.56,
+          "ams_mean_mm": 139.0,
+          "ams_std_mm": 67.4,
+          "ams_max_mm": 325.7,
+          "return_levels_mm": {
+            "2yr": 127.9,
+            "5yr": 187.5,
+            "10yr": 226.9,
+            "25yr": 276.7,
+            "50yr": 313.7,
+            "100yr": 350.4
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              109.8,
+              146.0
+            ],
+            "5yr": [
+              157.0,
+              217.9
+            ],
+            "10yr": [
+              185.8,
+              268.0
+            ],
+            "25yr": [
+              221.3,
+              332.2
+            ],
+            "50yr": [
+              247.4,
+              380.1
+            ],
+            "100yr": [
+              273.1,
+              427.7
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 64.5,
+        "warning_24h_mm": 115.6,
+        "critical_24h_mm": 184.6,
+        "advisory_72h_mm": 127.9,
+        "warning_72h_mm": 187.5,
+        "critical_72h_mm": 276.7,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 2025,
+          "end_date": "2025-08-28",
+          "rain_1d_mm": 252.5,
+          "antecedent_7d_mm": 54.1
+        },
+        {
+          "year": 2018,
+          "end_date": "2018-08-16",
+          "rain_1d_mm": 213.9,
+          "antecedent_7d_mm": 104.4
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_1d_mm": 178.6,
+          "antecedent_7d_mm": 139.2
+        },
+        {
+          "year": 1991,
+          "end_date": "1991-06-10",
+          "rain_1d_mm": 158.8,
+          "antecedent_7d_mm": 70.7
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-29",
+          "rain_1d_mm": 143.7,
+          "antecedent_7d_mm": 39.7
+        },
+        {
+          "year": 1993,
+          "end_date": "1993-07-30",
+          "rain_1d_mm": 135.2,
+          "antecedent_7d_mm": 182.6
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-07-27",
+          "rain_1d_mm": 125.8,
+          "antecedent_7d_mm": 57.1
+        },
+        {
+          "year": 2002,
+          "end_date": "2002-06-25",
+          "rain_1d_mm": 119.4,
+          "antecedent_7d_mm": 50.3
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 2025,
+          "end_date": "2025-08-29",
+          "rain_3d_mm": 325.7,
+          "antecedent_7d_mm": 40.2
+        },
+        {
+          "year": 1993,
+          "end_date": "1993-07-30",
+          "rain_3d_mm": 285.2,
+          "antecedent_7d_mm": 33.2
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-06",
+          "rain_3d_mm": 277.4,
+          "antecedent_7d_mm": 87.5
+        },
+        {
+          "year": 1995,
+          "end_date": "1995-10-20",
+          "rain_3d_mm": 257.4,
+          "antecedent_7d_mm": 47.4
+        },
+        {
+          "year": 2018,
+          "end_date": "2018-08-17",
+          "rain_3d_mm": 244.2,
+          "antecedent_7d_mm": 90.7
+        },
+        {
+          "year": 1991,
+          "end_date": "1991-06-11",
+          "rain_3d_mm": 205.3,
+          "antecedent_7d_mm": 51.6
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-14",
+          "rain_3d_mm": 203.5,
+          "antecedent_7d_mm": 195.9
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-07-29",
+          "rain_3d_mm": 201.6,
+          "antecedent_7d_mm": 57.1
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "karimnagar": {
+      "id": "karimnagar",
+      "name": "Karimnagar",
+      "lat": 18.4386,
+      "lon": 79.1288,
+      "grid_lat": 18.453426,
+      "grid_lon": 79.1683,
+      "elevation_m": 276.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 22.2,
+        "p95": 32.1,
+        "p99": 72.2
+      },
+      "mean_annual_rainfall_mm": 955.6,
+      "monthly_climatology_mm": {
+        "01": 11.4,
+        "02": 6.3,
+        "03": 13.9,
+        "04": 15.0,
+        "05": 22.1,
+        "06": 142.1,
+        "07": 258.2,
+        "08": 226.1,
+        "09": 159.5,
+        "10": 79.9,
+        "11": 14.9,
+        "12": 6.2
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 66.23,
+          "scale_beta_mm": 29.58,
+          "ams_mean_mm": 83.3,
+          "ams_std_mm": 37.9,
+          "ams_max_mm": 171.7,
+          "return_levels_mm": {
+            "2yr": 77.1,
+            "5yr": 110.6,
+            "10yr": 132.8,
+            "25yr": 160.8,
+            "50yr": 181.6,
+            "100yr": 202.3
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              66.9,
+              87.2
+            ],
+            "5yr": [
+              93.5,
+              127.7
+            ],
+            "10yr": [
+              109.7,
+              155.9
+            ],
+            "25yr": [
+              129.6,
+              192.0
+            ],
+            "50yr": [
+              144.3,
+              219.0
+            ],
+            "100yr": [
+              158.8,
+              245.8
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 96.3,
+          "scale_beta_mm": 40.47,
+          "ams_mean_mm": 119.7,
+          "ams_std_mm": 51.9,
+          "ams_max_mm": 255.2,
+          "return_levels_mm": {
+            "2yr": 111.1,
+            "5yr": 157.0,
+            "10yr": 187.4,
+            "25yr": 225.7,
+            "50yr": 254.2,
+            "100yr": 282.5
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              97.2,
+              125.1
+            ],
+            "5yr": [
+              133.6,
+              180.4
+            ],
+            "10yr": [
+              155.7,
+              219.0
+            ],
+            "25yr": [
+              183.1,
+              268.4
+            ],
+            "50yr": [
+              203.1,
+              305.3
+            ],
+            "100yr": [
+              223.0,
+              342.0
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 112.21,
+          "scale_beta_mm": 49.85,
+          "ams_mean_mm": 141.0,
+          "ams_std_mm": 63.9,
+          "ams_max_mm": 362.7,
+          "return_levels_mm": {
+            "2yr": 130.5,
+            "5yr": 187.0,
+            "10yr": 224.4,
+            "25yr": 271.7,
+            "50yr": 306.7,
+            "100yr": 341.5
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              113.3,
+              147.6
+            ],
+            "5yr": [
+              158.1,
+              215.9
+            ],
+            "10yr": [
+              185.4,
+              263.4
+            ],
+            "25yr": [
+              219.1,
+              324.2
+            ],
+            "50yr": [
+              243.8,
+              369.6
+            ],
+            "100yr": [
+              268.2,
+              414.8
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 64.5,
+        "warning_24h_mm": 110.6,
+        "critical_24h_mm": 160.8,
+        "advisory_72h_mm": 130.5,
+        "warning_72h_mm": 187.0,
+        "critical_72h_mm": 271.7,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 2008,
+          "end_date": "2008-08-09",
+          "rain_1d_mm": 171.7,
+          "antecedent_7d_mm": 67.1
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-07-08",
+          "rain_1d_mm": 169.4,
+          "antecedent_7d_mm": 6.9
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-10",
+          "rain_1d_mm": 151.7,
+          "antecedent_7d_mm": 148.9
+        },
+        {
+          "year": 1998,
+          "end_date": "1998-06-15",
+          "rain_1d_mm": 138.3,
+          "antecedent_7d_mm": 38.1
+        },
+        {
+          "year": 1994,
+          "end_date": "1994-07-11",
+          "rain_1d_mm": 131.2,
+          "antecedent_7d_mm": 72.6
+        },
+        {
+          "year": 2010,
+          "end_date": "2010-08-06",
+          "rain_1d_mm": 129.9,
+          "antecedent_7d_mm": 63.7
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_1d_mm": 126.5,
+          "antecedent_7d_mm": 164.0
+        },
+        {
+          "year": 2025,
+          "end_date": "2025-10-29",
+          "rain_1d_mm": 119.8,
+          "antecedent_7d_mm": 58.3
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 2022,
+          "end_date": "2022-07-12",
+          "rain_3d_mm": 362.7,
+          "antecedent_7d_mm": 148.9
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-10",
+          "rain_3d_mm": 271.1,
+          "antecedent_7d_mm": 54.4
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_3d_mm": 251.6,
+          "antecedent_7d_mm": 57.8
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-07-10",
+          "rain_3d_mm": 244.6,
+          "antecedent_7d_mm": 6.9
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-08-12",
+          "rain_3d_mm": 243.1,
+          "antecedent_7d_mm": 59.8
+        },
+        {
+          "year": 1994,
+          "end_date": "1994-07-12",
+          "rain_3d_mm": 238.1,
+          "antecedent_7d_mm": 70.1
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-05-13",
+          "rain_3d_mm": 209.3,
+          "antecedent_7d_mm": 38.0
+        },
+        {
+          "year": 2013,
+          "end_date": "2013-06-14",
+          "rain_3d_mm": 183.3,
+          "antecedent_7d_mm": 46.5
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "nalgonda": {
+      "id": "nalgonda",
+      "name": "Nalgonda",
+      "lat": 17.0575,
+      "lon": 79.2684,
+      "grid_lat": 17.047451,
+      "grid_lon": 79.289825,
+      "elevation_m": 240.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 19.1,
+        "p95": 26.5,
+        "p99": 53.4
+      },
+      "mean_annual_rainfall_mm": 841.6,
+      "monthly_climatology_mm": {
+        "01": 7.4,
+        "02": 5.0,
+        "03": 8.9,
+        "04": 14.2,
+        "05": 30.8,
+        "06": 114.5,
+        "07": 178.5,
+        "08": 162.8,
+        "09": 157.2,
+        "10": 111.4,
+        "11": 40.3,
+        "12": 10.6
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 49.82,
+          "scale_beta_mm": 25.12,
+          "ams_mean_mm": 64.3,
+          "ams_std_mm": 32.2,
+          "ams_max_mm": 190.2,
+          "return_levels_mm": {
+            "2yr": 59.0,
+            "5yr": 87.5,
+            "10yr": 106.3,
+            "25yr": 130.2,
+            "50yr": 147.8,
+            "100yr": 165.4
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              50.4,
+              67.7
+            ],
+            "5yr": [
+              72.9,
+              102.0
+            ],
+            "10yr": [
+              86.7,
+              126.0
+            ],
+            "25yr": [
+              103.7,
+              156.7
+            ],
+            "50yr": [
+              116.1,
+              179.5
+            ],
+            "100yr": [
+              128.4,
+              202.3
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 73.34,
+          "scale_beta_mm": 38.41,
+          "ams_mean_mm": 95.5,
+          "ams_std_mm": 49.3,
+          "ams_max_mm": 318.4,
+          "return_levels_mm": {
+            "2yr": 87.4,
+            "5yr": 131.0,
+            "10yr": 159.8,
+            "25yr": 196.2,
+            "50yr": 223.2,
+            "100yr": 250.0
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              74.2,
+              100.6
+            ],
+            "5yr": [
+              108.7,
+              153.2
+            ],
+            "10yr": [
+              129.7,
+              189.8
+            ],
+            "25yr": [
+              155.7,
+              236.7
+            ],
+            "50yr": [
+              174.7,
+              271.7
+            ],
+            "100yr": [
+              193.5,
+              306.5
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 91.68,
+          "scale_beta_mm": 42.26,
+          "ams_mean_mm": 116.1,
+          "ams_std_mm": 54.2,
+          "ams_max_mm": 345.0,
+          "return_levels_mm": {
+            "2yr": 107.2,
+            "5yr": 155.1,
+            "10yr": 186.8,
+            "25yr": 226.9,
+            "50yr": 256.6,
+            "100yr": 286.1
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              92.6,
+              121.7
+            ],
+            "5yr": [
+              130.6,
+              179.5
+            ],
+            "10yr": [
+              153.7,
+              219.8
+            ],
+            "25yr": [
+              182.3,
+              271.4
+            ],
+            "50yr": [
+              203.2,
+              309.9
+            ],
+            "100yr": [
+              223.9,
+              348.2
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 59.0,
+        "warning_24h_mm": 87.5,
+        "critical_24h_mm": 130.2,
+        "advisory_72h_mm": 107.2,
+        "warning_72h_mm": 155.1,
+        "critical_72h_mm": 226.9,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 1994,
+          "end_date": "1994-11-01",
+          "rain_1d_mm": 190.2,
+          "antecedent_7d_mm": 28.7
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-01",
+          "rain_1d_mm": 146.8,
+          "antecedent_7d_mm": 127.0
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-20",
+          "rain_1d_mm": 120.1,
+          "antecedent_7d_mm": 23.5
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-13",
+          "rain_1d_mm": 109.9,
+          "antecedent_7d_mm": 53.7
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-05-10",
+          "rain_1d_mm": 97.1,
+          "antecedent_7d_mm": 6.9
+        },
+        {
+          "year": 1983,
+          "end_date": "1983-10-05",
+          "rain_1d_mm": 93.8,
+          "antecedent_7d_mm": 61.0
+        },
+        {
+          "year": 1987,
+          "end_date": "1987-11-13",
+          "rain_1d_mm": 93.1,
+          "antecedent_7d_mm": 32.6
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-07-23",
+          "rain_1d_mm": 86.1,
+          "antecedent_7d_mm": 143.2
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1994,
+          "end_date": "1994-11-03",
+          "rain_3d_mm": 345.0,
+          "antecedent_7d_mm": 28.7
+        },
+        {
+          "year": 2024,
+          "end_date": "2024-09-01",
+          "rain_3d_mm": 257.4,
+          "antecedent_7d_mm": 24.6
+        },
+        {
+          "year": 1989,
+          "end_date": "1989-07-23",
+          "rain_3d_mm": 185.4,
+          "antecedent_7d_mm": 85.5
+        },
+        {
+          "year": 2000,
+          "end_date": "2000-08-24",
+          "rain_3d_mm": 182.5,
+          "antecedent_7d_mm": 29.6
+        },
+        {
+          "year": 2005,
+          "end_date": "2005-09-21",
+          "rain_3d_mm": 164.0,
+          "antecedent_7d_mm": 3.4
+        },
+        {
+          "year": 1990,
+          "end_date": "1990-08-16",
+          "rain_3d_mm": 160.8,
+          "antecedent_7d_mm": 137.7
+        },
+        {
+          "year": 2006,
+          "end_date": "2006-08-05",
+          "rain_3d_mm": 158.5,
+          "antecedent_7d_mm": 50.8
+        },
+        {
+          "year": 2020,
+          "end_date": "2020-10-14",
+          "rain_3d_mm": 153.2,
+          "antecedent_7d_mm": 32.0
+        }
+      ],
+      "historical_benchmarks": []
+    },
+    "adilabad": {
+      "id": "adilabad",
+      "name": "Adilabad",
+      "lat": 19.6641,
+      "lon": 78.532,
+      "grid_lat": 19.648504,
+      "grid_lon": 78.537315,
+      "elevation_m": 266.0,
+      "total_days": 16436,
+      "wet_day_percentiles_mm": {
+        "p90": 24.2,
+        "p95": 38.3,
+        "p99": 84.0
+      },
+      "mean_annual_rainfall_mm": 1046.4,
+      "monthly_climatology_mm": {
+        "01": 13.0,
+        "02": 7.0,
+        "03": 12.1,
+        "04": 10.5,
+        "05": 14.2,
+        "06": 161.5,
+        "07": 312.4,
+        "08": 277.3,
+        "09": 156.6,
+        "10": 62.7,
+        "11": 13.8,
+        "12": 5.3
+      },
+      "return_periods": {
+        "1d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 78.07,
+          "scale_beta_mm": 50.8,
+          "ams_mean_mm": 107.4,
+          "ams_std_mm": 65.2,
+          "ams_max_mm": 337.5,
+          "return_levels_mm": {
+            "2yr": 96.7,
+            "5yr": 154.3,
+            "10yr": 192.4,
+            "25yr": 240.6,
+            "50yr": 276.3,
+            "100yr": 311.8
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              79.2,
+              114.2
+            ],
+            "5yr": [
+              124.8,
+              183.7
+            ],
+            "10yr": [
+              152.6,
+              232.1
+            ],
+            "25yr": [
+              187.0,
+              294.1
+            ],
+            "50yr": [
+              212.2,
+              340.4
+            ],
+            "100yr": [
+              237.1,
+              386.5
+            ]
+          }
+        },
+        "2d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 108.48,
+          "scale_beta_mm": 73.91,
+          "ams_mean_mm": 151.1,
+          "ams_std_mm": 94.8,
+          "ams_max_mm": 568.1,
+          "return_levels_mm": {
+            "2yr": 135.6,
+            "5yr": 219.3,
+            "10yr": 274.8,
+            "25yr": 344.9,
+            "50yr": 396.9,
+            "100yr": 448.5
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              110.2,
+              161.0
+            ],
+            "5yr": [
+              176.5,
+              262.1
+            ],
+            "10yr": [
+              217.0,
+              332.6
+            ],
+            "25yr": [
+              266.9,
+              422.8
+            ],
+            "50yr": [
+              303.6,
+              490.2
+            ],
+            "100yr": [
+              339.8,
+              557.1
+            ]
+          }
+        },
+        "3d": {
+          "method": "Gumbel (EV1) Method of Moments",
+          "sample_years": 45,
+          "location_mu_mm": 128.8,
+          "scale_beta_mm": 78.62,
+          "ams_mean_mm": 174.2,
+          "ams_std_mm": 100.8,
+          "ams_max_mm": 610.4,
+          "return_levels_mm": {
+            "2yr": 157.6,
+            "5yr": 246.7,
+            "10yr": 305.7,
+            "25yr": 380.3,
+            "50yr": 435.6,
+            "100yr": 490.5
+          },
+          "return_ci95_mm": {
+            "2yr": [
+              130.6,
+              184.7
+            ],
+            "5yr": [
+              201.2,
+              292.3
+            ],
+            "10yr": [
+              244.2,
+              367.2
+            ],
+            "25yr": [
+              297.3,
+              463.2
+            ],
+            "50yr": [
+              336.3,
+              534.8
+            ],
+            "100yr": [
+              374.9,
+              606.1
+            ]
+          }
+        }
+      },
+      "calibrated_thresholds": {
+        "advisory_24h_mm": 64.5,
+        "warning_24h_mm": 115.6,
+        "critical_24h_mm": 204.5,
+        "advisory_72h_mm": 157.6,
+        "warning_72h_mm": 246.7,
+        "critical_72h_mm": 380.3,
+        "basis": "ERA5 1-day/3-day Gumbel return periods (2yr/5yr/25yr) conservatively capped at IMD gauge classes (Heavy 64.5, Very Heavy 115.6, Extremely Heavy 204.5 mm)."
+      },
+      "top_events_1d": [
+        {
+          "year": 1995,
+          "end_date": "1995-08-29",
+          "rain_1d_mm": 337.5,
+          "antecedent_7d_mm": 22.1
+        },
+        {
+          "year": 2015,
+          "end_date": "2015-06-21",
+          "rain_1d_mm": 271.8,
+          "antecedent_7d_mm": 68.1
+        },
+        {
+          "year": 1993,
+          "end_date": "1993-07-30",
+          "rain_1d_mm": 224.6,
+          "antecedent_7d_mm": 80.9
+        },
+        {
+          "year": 2008,
+          "end_date": "2008-08-09",
+          "rain_1d_mm": 201.2,
+          "antecedent_7d_mm": 233.9
+        },
+        {
+          "year": 2025,
+          "end_date": "2025-08-16",
+          "rain_1d_mm": 194.1,
+          "antecedent_7d_mm": 74.0
+        },
+        {
+          "year": 2002,
+          "end_date": "2002-06-25",
+          "rain_1d_mm": 186.9,
+          "antecedent_7d_mm": 102.3
+        },
+        {
+          "year": 2021,
+          "end_date": "2021-07-22",
+          "rain_1d_mm": 164.9,
+          "antecedent_7d_mm": 75.5
+        },
+        {
+          "year": 1992,
+          "end_date": "1992-06-19",
+          "rain_1d_mm": 164.1,
+          "antecedent_7d_mm": 23.3
+        }
+      ],
+      "top_events_3d": [
+        {
+          "year": 1995,
+          "end_date": "1995-08-31",
+          "rain_3d_mm": 610.4,
+          "antecedent_7d_mm": 22.1
+        },
+        {
+          "year": 2015,
+          "end_date": "2015-06-23",
+          "rain_3d_mm": 317.2,
+          "antecedent_7d_mm": 68.1
+        },
+        {
+          "year": 1992,
+          "end_date": "1992-06-20",
+          "rain_3d_mm": 316.5,
+          "antecedent_7d_mm": 20.4
+        },
+        {
+          "year": 2002,
+          "end_date": "2002-06-26",
+          "rain_3d_mm": 300.4,
+          "antecedent_7d_mm": 43.2
+        },
+        {
+          "year": 2022,
+          "end_date": "2022-07-13",
+          "rain_3d_mm": 298.3,
+          "antecedent_7d_mm": 278.1
+        },
+        {
+          "year": 2021,
+          "end_date": "2021-07-23",
+          "rain_3d_mm": 281.1,
+          "antecedent_7d_mm": 59.8
+        },
+        {
+          "year": 1993,
+          "end_date": "1993-07-31",
+          "rain_3d_mm": 280.1,
+          "antecedent_7d_mm": 42.2
+        },
+        {
+          "year": 2019,
+          "end_date": "2019-08-03",
+          "rain_3d_mm": 270.2,
+          "antecedent_7d_mm": 227.0
+        }
+      ],
+      "historical_benchmarks": []
+    }
+  }
+}

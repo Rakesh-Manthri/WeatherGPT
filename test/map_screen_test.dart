@@ -190,11 +190,18 @@ void main() {
     expect(find.text('Hyderabad LULC'), findsOneWidget);
     expect(find.text('TS Slope (%)'), findsOneWidget);
     expect(find.text('Mandal Borders'), findsOneWidget);
+    expect(find.text('Water Bodies'), findsOneWidget);
     expect(find.textContaining('ISRO/NRSC Bhuvan'), findsOneWidget);
 
     // Toggle TS Slope legend on
     await tester.tap(find.text('TS Slope (%)'));
     await tester.pump();
     expect(find.text('0–1%'), findsOneWidget);
+
+    // Open Lakes & Rainfall Thresholds sheet
+    await tester.tap(find.textContaining('Lakes'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Lakes & Rainfall Thresholds'), findsOneWidget);
   });
 }
