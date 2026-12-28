@@ -7,6 +7,8 @@ import '../../../core/ai/device_capability_checker.dart';
 import '../../../core/ai/offline_edge_ai_service.dart';
 import '../../../core/cache/offline_weather_cache.dart';
 import '../../../core/api/supabase_guard.dart';
+import '../../../core/ui/weather_navigation.dart';
+import '../../../core/ui/weather_style.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -465,637 +467,507 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final user = SupabaseGuard.currentUserOrNull;
-    final username =
-        user?.userMetadata?['username'] ?? user?.email?.split('@').first ?? 'User';
+    final username = user?.userMetadata?['username'] ?? user?.email?.split('@').first ?? 'User';
     final email = user?.email ?? 'Not signed in';
     final isSignedIn = user != null;
+    final capable = _capabilityResult?.isCapable;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Navigation Bar matching the signature pill style
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Back Button Pill
-                  _SettingsCircularIconButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    onPressed: () => Navigator.pop(context),
+    return WeatherSection(
+      title: 'Settings',
+      action: TopBarButton(
+        icon: Icons.translate_rounded,
+        tooltip: 'Choose language',
+        onPressed: () => LanguagePickerSheet.show(context),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+        children: [
+          if (isSignedIn) ...[
+            // Profile Card
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-
-                  // Pill Styled Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Text(
-                      'Settings',
-                      style: TextStyle(
-                        fontFamily: 'serif',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1C1C1E),
-                        letterSpacing: -0.2,
+                ],
+              ),
+              child: Column(
+                children: [
+                  // Avatar
+                  CircleAvatar(
+                    radius: 40,
+                    backgroundColor: const Color(0xFFEFEFEF),
+                    child: Text(
+                      username.isNotEmpty ? username[0].toUpperCase() : 'U',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        color: Color(0xFF555555),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
 
-                  // Language Button Pill
-                  _SettingsCircularIconButton(
-                    icon: Icons.translate_rounded,
-                    onPressed: () => LanguagePickerSheet.show(context),
+                  // Username (editable)
+                  if (_isEditing)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _usernameController,
+                            autofocus: true,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF1C1C1E),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Username',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: Color(0xFF1C1C1E), width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _isSaving
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF1C1C1E),
+                                ),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.check_rounded, color: Color(0xFF1C1C1E)),
+                                onPressed: _saveUsername,
+                              ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: WeatherStyle.muted),
+                          onPressed: () {
+                            setState(() {
+                              _isEditing = false;
+                              _usernameController.text = username;
+                            });
+                          },
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      username,
+                      style: const TextStyle(
+                        fontFamily: 'Source Serif',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1C1C1E),
+                      ),
+                    ),
+
+                  const SizedBox(height: 6),
+
+                  // Email
+                  Text(
+                    email,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: WeatherStyle.muted,
+                      letterSpacing: -0.1,
+                    ),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+
+            const SizedBox(height: 24),
+
+            // Edit Profile Option
+            _SettingsTile(
+              icon: Icons.edit_outlined,
+              title: 'Edit Profile',
+              subtitle: 'Change your display name',
+              onTap: () => setState(() => _isEditing = true),
+            ),
+          ] else
+            _SettingsTile(
+              icon: Icons.login_rounded,
+              title: 'Sign in',
+              subtitle: 'Sync chats across your devices',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                );
+                if (mounted) setState(() {});
+              },
+            ),
+
+          const SizedBox(height: 24),
+
+          // Weather Providers & Intelligence Section Header
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Text(
+              'Weather provider',
+              style: TextStyle(
+                fontFamily: 'Source Serif',
+                fontSize: 22,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -.6,
+                color: WeatherStyle.ink,
+              ),
+            ),
+          ),
+
+          // Weather Provider Priority Selection Tile
+          _SettingsTile(
+            icon: _selectedProvider == 'weathernext' ? Icons.auto_awesome : Icons.public,
+            iconColor: _selectedProvider == 'weathernext'
+                ? const Color(0xFF1A73E8)
+                : const Color(0xFF2E7D32),
+            iconBgColor: _selectedProvider == 'weathernext'
+                ? const Color(0xFFE8F0FE)
+                : const Color(0xFFE8F5E9),
+            title: _selectedProvider == 'weathernext'
+                ? 'WeatherNext 3 (Google DeepMind)'
+                : 'Open-Meteo (Global NWP)',
+            subtitle: _selectedProvider == 'weathernext'
+                ? '64 forecast scenarios at 0.1° resolution'
+                : 'Combines forecasts from multiple global models',
+            onTap: _showProviderSelectionSheet,
+          ),
+
+          const SizedBox(height: 24),
+
+          // Offline Edge AI Section Header
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Text(
+              'Offline weather and AI',
+              style: TextStyle(
+                fontFamily: 'Source Serif',
+                fontSize: 22,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -.6,
+                color: WeatherStyle.ink,
+              ),
+            ),
+          ),
+
+          // Offline Mode Force Switch
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
               children: [
-                // Profile Card
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    color: _offlineMode ? const Color(0xFFFFF3E0) : const Color(0xFFF5F5F5),
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: Icon(
+                    Icons.offline_bolt_rounded,
+                    size: 20,
+                    color: _offlineMode ? const Color(0xFFF57C00) : const Color(0xFF555555),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Avatar
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundColor: const Color(0xFFEFEFEF),
-                        child: Text(
-                          username.isNotEmpty ? username[0].toUpperCase() : 'U',
-                          style: const TextStyle(
-                            fontSize: 32,
-                            color: Color(0xFF555555),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Username (editable)
-                      if (_isEditing)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _usernameController,
-                                autofocus: true,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1C1C1E),
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'Username',
-                                  hintStyle: TextStyle(
-                                    color: Colors.grey.shade400,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE0E0E0),
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE0E0E0),
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFF1C1C1E),
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _isSaving
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFF1C1C1E),
-                                    ),
-                                  )
-                                : IconButton(
-                                    icon: const Icon(
-                                      Icons.check_rounded,
-                                      color: Color(0xFF1C1C1E),
-                                    ),
-                                    onPressed: _saveUsername,
-                                  ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                color: Color(0xFF999999),
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _isEditing = false;
-                                  _usernameController.text = username;
-                                });
-                              },
-                            ),
-                          ],
-                        )
-                      else
-                        Text(
-                          username,
-                          style: const TextStyle(
-                            fontFamily: 'serif',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1C1C1E),
-                          ),
-                        ),
-
-                      const SizedBox(height: 6),
-
-                      // Email
                       Text(
-                        email,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF999999),
-                          letterSpacing: -0.1,
+                        'Offline mode',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1C1C1E),
                         ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Answer questions on this device using Qwen2.5',
+                        style: TextStyle(fontSize: 13, color: WeatherStyle.muted),
                       ),
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 24),
-
-                // Edit Profile Option
-                _SettingsTile(
-                  icon: Icons.edit_outlined,
-                  title: 'Edit Profile',
-                  subtitle: 'Change your display name',
-                  onTap: isSignedIn
-                      ? () {
-                          setState(() => _isEditing = true);
-                        }
-                      : null,
-                ),
-
-                const SizedBox(height: 10),
-
-                // Sign In tile (shown when not signed in)
-                if (!isSignedIn)
-                  _SettingsTile(
-                    icon: Icons.login_rounded,
-                    title: 'Sign In',
-                    subtitle: 'Sign in to sync your chats',
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const AuthScreen()),
-                      );
-                      if (mounted) setState(() {});
-                    },
-                  ),
-
-                const SizedBox(height: 24),
-
-                // Weather Providers & Intelligence Section Header
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: Text(
-                    'WEATHER PROVIDERS & INTELLIGENCE',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                      color: Color(0xFF888888),
-                    ),
-                  ),
-                ),
-
-                // Weather Provider Priority Selection Tile
-                _SettingsTile(
-                  icon: _selectedProvider == 'weathernext' ? Icons.auto_awesome : Icons.public,
-                  iconColor: _selectedProvider == 'weathernext' ? const Color(0xFF1A73E8) : const Color(0xFF2E7D32),
-                  iconBgColor: _selectedProvider == 'weathernext' ? const Color(0xFFE8F0FE) : const Color(0xFFE8F5E9),
-                  title: _selectedProvider == 'weathernext'
-                      ? 'WeatherNext 3 (Google DeepMind)'
-                      : 'Open-Meteo (Global NWP)',
-                  subtitle: _selectedProvider == 'weathernext'
-                      ? 'Primary NWP: 64-member ensemble • 0.1° resolution'
-                      : 'Primary NWP: Global multi-model NWP telemetry',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _selectedProvider == 'weathernext'
-                              ? const Color(0xFFE8F0FE)
-                              : const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          _selectedProvider == 'weathernext' ? 'DeepMind' : 'Open-Meteo',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: _selectedProvider == 'weathernext'
-                                ? const Color(0xFF1A73E8)
-                                : const Color(0xFF2E7D32),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey.shade400),
-                    ],
-                  ),
-                  onTap: _showProviderSelectionSheet,
-                ),
-
-                const SizedBox(height: 24),
-
-                // Offline Edge AI Section Header
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: Text(
-                    'OFFLINE EDGE AI (PHASE 3)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                      color: Color(0xFF888888),
-                    ),
-                  ),
-                ),
-
-                // Offline Mode Force Switch
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: _offlineMode
-                              ? const Color(0xFFFFF3E0)
-                              : const Color(0xFFF5F5F5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.offline_bolt_rounded,
-                          size: 20,
-                          color: _offlineMode
-                              ? const Color(0xFFF57C00)
-                              : const Color(0xFF555555),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Force Offline Edge Mode',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1C1C1E),
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Test zero-connectivity Qwen2.5 SLM reasoning',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF999999),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch.adaptive(
-                        value: _offlineMode,
-                        activeTrackColor: const Color(0xFFF57C00),
-                        onChanged: (val) async {
-                          await WeatherApiClient.setForceOfflineMode(val);
-                          setState(() => _offlineMode = val);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                // Device Hardware Capability Check Tile
-                _SettingsTile(
-                  icon: (_capabilityResult?.isCapable ?? true)
-                      ? Icons.verified_user_rounded
-                      : Icons.warning_amber_rounded,
-                  iconColor: (_capabilityResult?.isCapable ?? true)
-                      ? const Color(0xFF2E7D32)
-                      : const Color(0xFFE65100),
-                  iconBgColor: (_capabilityResult?.isCapable ?? true)
-                      ? const Color(0xFFE8F5E9)
-                      : const Color(0xFFFFF3E0),
-                  title: 'Hardware SLM Compatibility',
-                  subtitle: _capabilityResult != null
-                      ? 'Storage: ${_capabilityResult!.freeStorageMb}MB free • RAM: ${_capabilityResult!.totalRamMb}MB • ABI: ${_capabilityResult!.cpuAbi}'
-                      : 'Checking hardware specifications...',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: (_capabilityResult?.isCapable ?? true)
-                          ? const Color(0xFFE8F5E9)
-                          : const Color(0xFFFFEBEE),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      (_capabilityResult?.isCapable ?? true) ? 'Capable' : 'Incompatible',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: (_capabilityResult?.isCapable ?? true)
-                            ? const Color(0xFF2E7D32)
-                            : const Color(0xFFD32F2F),
-                      ),
-                    ),
-                  ),
-                  onTap: () async {
-                    final cap = await DeviceCapabilityChecker.check(forceRefresh: true);
-                    setState(() => _capabilityResult = cap);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(cap.reason),
-                          backgroundColor: cap.isCapable
-                              ? const Color(0xFF2E7D32)
-                              : const Color(0xFFD32F2F),
-                        ),
-                      );
-                    }
+                Switch.adaptive(
+                  value: _offlineMode,
+                  activeTrackColor: const Color(0xFFF57C00),
+                  onChanged: (val) async {
+                    await WeatherApiClient.setForceOfflineMode(val);
+                    setState(() => _offlineMode = val);
                   },
-                ),
-
-                const SizedBox(height: 10),
-
-                // Model Management Tile
-                ValueListenableBuilder<EdgeAiStatus>(
-                  valueListenable: OfflineEdgeAiService.instance.statusNotifier,
-                  builder: (context, status, _) {
-                    final isReady = status == EdgeAiStatus.ready;
-                    final isDownloading = status == EdgeAiStatus.downloading;
-                    final isLoading = status == EdgeAiStatus.loading;
-                    final isCapable = _capabilityResult?.isCapable ?? true;
-
-                    if (isDownloading) {
-                      return ValueListenableBuilder<double>(
-                        valueListenable:
-                            OfflineEdgeAiService.instance.downloadProgressNotifier,
-                        builder: (context, progress, _) {
-                          final pct = (progress * 100).toInt();
-                          final mb = (progress * 352).toInt();
-                          return _SettingsTile(
-                            icon: Icons.downloading_rounded,
-                            iconColor: const Color(0xFFF57C00),
-                            iconBgColor: const Color(0xFFFFF3E0),
-                            title: 'Downloading Qwen2.5-0.5B Model',
-                            subtitle: '$pct% ($mb MB / 352 MB)',
-                            extraContent: Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: progress > 0 ? progress : null,
-                                  backgroundColor: const Color(0xFFF0F0F0),
-                                  valueColor: const AlwaysStoppedAnimation<Color>(
-                                    Color(0xFFF57C00),
-                                  ),
-                                  minHeight: 6,
-                                ),
-                              ),
-                            ),
-                            trailing: TextButton(
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              onPressed: () {
-                                OfflineEdgeAiService.instance.cancelDownload();
-                              },
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  color: Color(0xFFD93025),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    }
-
-                    if (isReady) {
-                      return _SettingsTile(
-                        icon: Icons.check_circle_rounded,
-                        iconColor: const Color(0xFF2E7D32),
-                        iconBgColor: const Color(0xFFE8F5E9),
-                        title: 'Qwen2.5-0.5B-Instruct Model',
-                        subtitle: 'Quantized INT4 (~352MB) • Ready for offline inference',
-                        trailing: IconButton(
-                          icon: const Icon(
-                            Icons.delete_outline_rounded,
-                            color: Color(0xFFD93025),
-                            size: 22,
-                          ),
-                          tooltip: 'Delete Model to reclaim 352MB',
-                          onPressed: _handleDeleteModel,
-                        ),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Qwen2.5-0.5B INT4 is verified and ready on this device.',
-                              ),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        },
-                      );
-                    }
-
-                    if (isLoading) {
-                      return const _SettingsTile(
-                        icon: Icons.bolt_rounded,
-                        iconColor: Color(0xFFF57C00),
-                        iconBgColor: Color(0xFFFFF3E0),
-                        title: 'Qwen2.5-0.5B-Instruct Model',
-                        subtitle: 'Loading weights into RAM...',
-                        trailing: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Color(0xFFF57C00),
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-
-                    // Not downloaded state
-                    if (!isCapable) {
-                      return _SettingsTile(
-                        icon: Icons.memory_rounded,
-                        iconColor: const Color(0xFF9E9E9E),
-                        iconBgColor: const Color(0xFFEEEEEE),
-                        title: 'Qwen2.5-0.5B-Instruct Model',
-                        subtitle:
-                            'Download Disabled: ${_capabilityResult?.reason ?? 'Device not capable'}',
-                        trailing: const Icon(
-                          Icons.block_rounded,
-                          size: 20,
-                          color: Color(0xFFD32F2F),
-                        ),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _capabilityResult?.reason ??
-                                    'This device does not meet the hardware requirements to run the offline SLM.',
-                              ),
-                              backgroundColor: const Color(0xFFD32F2F),
-                              duration: const Duration(seconds: 4),
-                            ),
-                          );
-                        },
-                      );
-                    }
-
-                    return _SettingsTile(
-                      icon: Icons.download_rounded,
-                      iconColor: const Color(0xFF1A73E8),
-                      iconBgColor: const Color(0xFFE8F1FC),
-                      title: 'Download Qwen2.5-0.5B Model',
-                      subtitle: 'INT4 Quantized (~352 MB) • Requires 500MB free storage',
-                      trailing: const Icon(
-                        Icons.download_rounded,
-                        size: 20,
-                        color: Color(0xFF1A73E8),
-                      ),
-                      onTap: () async {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Starting download of Qwen2.5-0.5B weights (~352 MB)...',
-                            ),
-                            duration: Duration(seconds: 2),
-                          ),
-                        );
-                        await OfflineEdgeAiService.instance.downloadModel();
-                        if (mounted) setState(() {});
-                      },
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 10),
-
-                // Cache Telemetry Status
-                _SettingsTile(
-                  icon: Icons.cached_rounded,
-                  title: 'Local Telemetry Cache',
-                  subtitle: _cacheSummary,
-                  onTap: () async {
-                    await _loadOfflineEdgeState();
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Cache status: $_cacheSummary'),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                ),
-
-                const SizedBox(height: 10),
-
-                // Sync Live Weather into Cache
-                _SettingsTile(
-                  icon: Icons.sync_rounded,
-                  title: 'Sync Live Weather Cache',
-                  subtitle: _isSyncingCache
-                      ? 'Fetching live satellite & ground telemetry...'
-                      : 'Refresh local cache with live Open-Meteo readings',
-                  onTap: _isSyncingCache ? null : _syncLiveCache,
-                ),
-
-                const SizedBox(height: 10),
-
-                // Clear Offline Cache
-                _SettingsTile(
-                  icon: Icons.delete_sweep_outlined,
-                  title: 'Clear Cache',
-                  subtitle: 'Purge local telemetry cache to force fresh re-sync',
-                  onTap: _clearCache,
                 ),
               ],
             ),
           ),
 
-          // Bottom Logout Button
+          const SizedBox(height: 10),
+
+          // Device Hardware Capability Check Tile
+          _SettingsTile(
+            icon: capable == null
+                ? Icons.phone_android_rounded
+                : capable
+                ? Icons.verified_user_rounded
+                : Icons.warning_amber_rounded,
+            iconColor: capable == false ? const Color(0xFFE65100) : WeatherStyle.teal,
+            iconBgColor: capable == false ? const Color(0xFFFFF3E0) : WeatherStyle.soft,
+            title: 'Device compatibility',
+            subtitle: _capabilityResult != null
+                ? '${_capabilityResult!.freeStorageMb} MB free · ${_capabilityResult!.totalRamMb} MB RAM'
+                : 'Checking this device…',
+            trailing: capable == null
+                ? null
+                : Icon(
+                    capable ? Icons.check_circle_outline : Icons.info_outline_rounded,
+                    color: capable ? WeatherStyle.teal : const Color(0xFFE65100),
+                    semanticLabel: capable ? 'Compatible' : 'Incompatible',
+                  ),
+            onTap: () async {
+              final cap = await DeviceCapabilityChecker.check(forceRefresh: true);
+              if (!mounted) return;
+              setState(() => _capabilityResult = cap);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(cap.reason),
+                    backgroundColor: cap.isCapable
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFD32F2F),
+                  ),
+                );
+              }
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          // Model Management Tile
+          ValueListenableBuilder<EdgeAiStatus>(
+            valueListenable: OfflineEdgeAiService.instance.statusNotifier,
+            builder: (context, status, _) {
+              final isReady = status == EdgeAiStatus.ready;
+              final isDownloading = status == EdgeAiStatus.downloading;
+              final isLoading = status == EdgeAiStatus.loading;
+              final isCapable = _capabilityResult?.isCapable ?? true;
+
+              if (isDownloading) {
+                return ValueListenableBuilder<double>(
+                  valueListenable: OfflineEdgeAiService.instance.downloadProgressNotifier,
+                  builder: (context, progress, _) {
+                    final pct = (progress * 100).toInt();
+                    final mb = (progress * 352).toInt();
+                    return _SettingsTile(
+                      icon: Icons.downloading_rounded,
+                      iconColor: const Color(0xFFF57C00),
+                      iconBgColor: const Color(0xFFFFF3E0),
+                      title: 'Downloading Qwen2.5-0.5B Model',
+                      subtitle: '$pct% ($mb MB / 352 MB)',
+                      extraContent: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress > 0 ? progress : null,
+                            backgroundColor: const Color(0xFFF0F0F0),
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF57C00)),
+                            minHeight: 6,
+                          ),
+                        ),
+                      ),
+                      trailing: TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          OfflineEdgeAiService.instance.cancelDownload();
+                        },
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: Color(0xFFD93025),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }
+
+              if (isReady) {
+                return _SettingsTile(
+                  icon: Icons.check_circle_rounded,
+                  iconColor: const Color(0xFF2E7D32),
+                  iconBgColor: const Color(0xFFE8F5E9),
+                  title: 'Qwen2.5-0.5B-Instruct Model',
+                  subtitle: 'Quantized INT4 (~352MB) • Ready for offline inference',
+                  trailing: IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Color(0xFFD93025),
+                      size: 22,
+                    ),
+                    tooltip: 'Delete Model to reclaim 352MB',
+                    onPressed: _handleDeleteModel,
+                  ),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Qwen2.5-0.5B INT4 is verified and ready on this device.'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                );
+              }
+
+              if (isLoading) {
+                return const _SettingsTile(
+                  icon: Icons.bolt_rounded,
+                  iconColor: Color(0xFFF57C00),
+                  iconBgColor: Color(0xFFFFF3E0),
+                  title: 'Qwen2.5-0.5B-Instruct Model',
+                  subtitle: 'Loading weights into RAM...',
+                  trailing: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF57C00)),
+                    ),
+                  ),
+                );
+              }
+
+              // Not downloaded state
+              if (!isCapable) {
+                return _SettingsTile(
+                  icon: Icons.memory_rounded,
+                  iconColor: const Color(0xFF9E9E9E),
+                  iconBgColor: const Color(0xFFEEEEEE),
+                  title: 'Qwen2.5-0.5B-Instruct Model',
+                  subtitle:
+                      'Download Disabled: ${_capabilityResult?.reason ?? 'Device not capable'}',
+                  trailing: const Icon(Icons.block_rounded, size: 20, color: Color(0xFFD32F2F)),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          _capabilityResult?.reason ?? 'This device does not meet the hardware requirements to run the offline SLM.',
+                        ),
+                        backgroundColor: const Color(0xFFD32F2F),
+                        duration: const Duration(seconds: 4),
+                      ),
+                    );
+                  },
+                );
+              }
+
+              return _SettingsTile(
+                icon: Icons.download_rounded,
+                iconColor: const Color(0xFF1A73E8),
+                iconBgColor: const Color(0xFFE8F1FC),
+                title: 'Download Qwen2.5-0.5B Model',
+                subtitle: '352 MB download · Needs 500 MB of free space',
+                trailing: const Icon(Icons.download_rounded, size: 20, color: Color(0xFF1A73E8)),
+                onTap: () async {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Starting download of Qwen2.5-0.5B weights (~352 MB)...'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  await OfflineEdgeAiService.instance.downloadModel();
+                  if (mounted) setState(() {});
+                },
+              );
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          // Cache Telemetry Status
+          _SettingsTile(
+            icon: Icons.cached_rounded,
+            title: 'Saved weather data',
+            subtitle: _cacheSummary,
+            onTap: () async {
+              await _loadOfflineEdgeState();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Cache status: $_cacheSummary'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          // Sync Live Weather into Cache
+          _SettingsTile(
+            icon: Icons.sync_rounded,
+            title: 'Update saved weather',
+            subtitle: _isSyncingCache
+                ? 'Fetching live satellite & ground telemetry...'
+                : 'Get the latest readings from Open-Meteo',
+            onTap: _isSyncingCache ? null : _syncLiveCache,
+          ),
+
+          const SizedBox(height: 10),
+
+          // Clear Offline Cache
+          _SettingsTile(
+            icon: Icons.delete_sweep_outlined,
+            title: 'Clear weather data',
+            subtitle: 'Remove saved weather readings from this device',
+            onTap: _clearCache,
+          ),
+
+          const SizedBox(height: 20),
+          // Logout
           if (isSignedIn)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
@@ -1104,11 +976,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 52,
                 child: OutlinedButton.icon(
                   onPressed: _signOut,
-                  icon: const Icon(
-                    Icons.logout_rounded,
-                    size: 20,
-                    color: Color(0xFFD93025),
-                  ),
+                  icon: const Icon(Icons.logout_rounded, size: 20, color: Color(0xFFD93025)),
                   label: const Text(
                     'Log Out',
                     style: TextStyle(
@@ -1119,18 +987,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Color(0xFFE0E0E0)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ),
             ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 /// Reusable settings list tile
@@ -1175,7 +1040,7 @@ class _SettingsTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1185,13 +1050,13 @@ class _SettingsTile extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: iconBgColor ?? const Color(0xFFF5F5F5),
+                        color: iconBgColor ?? WeatherStyle.soft,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         icon,
                         size: 20,
-                        color: iconColor ?? const Color(0xFF555555),
+                        color: iconColor ?? WeatherStyle.teal,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -1212,7 +1077,7 @@ class _SettingsTile extends StatelessWidget {
                             subtitle,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF999999),
+                              color: WeatherStyle.muted,
                             ),
                           ),
                         ],
@@ -1230,50 +1095,6 @@ class _SettingsTile extends StatelessWidget {
                 ),
                 ?extraContent,
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Circular Header Navigation Button for Settings Screen
-class _SettingsCircularIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  const _SettingsCircularIconButton({
-    required this.icon,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onPressed,
-          child: Center(
-            child: Icon(
-              icon,
-              size: 20,
-              color: const Color(0xFF1C1C1E),
             ),
           ),
         ),

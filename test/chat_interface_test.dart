@@ -14,11 +14,11 @@ void main() {
   });
   tearDown(() => WeatherApiClient.setForceOfflineMode(false));
 
-  testWidgets('Ask focuses the composer and incognito carries into chat', (
+  testWidgets('Search focuses the composer and incognito carries into chat', (
     tester,
   ) async {
     await tester.pumpWidget(const WeatherGptApp());
-    await tester.tap(find.text('Ask'));
+    await tester.tap(find.byTooltip('Search'));
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);
     await tester.tap(find.byTooltip('Start incognito chat'));
@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isTrue);
     expect(find.byTooltip('Send message').hitTestable(), findsOneWidget);
-    expect(find.text('News'), findsNothing);
+    expect(find.byTooltip('Weather bulletins').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

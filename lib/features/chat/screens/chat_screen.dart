@@ -14,7 +14,9 @@ import '../models/chat_message.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/typing_indicator.dart';
 import '../widgets/edge_ai_loading_indicator.dart';
-import '../widgets/chat_style.dart';
+import '../../../core/ui/weather_style.dart';
+import '../../../core/ui/weather_navigation.dart';
+import '../../../core/localization/language_picker_sheet.dart';
 import '../widgets/weather_composer.dart';
 import '../../map/screens/map_screen.dart';
 
@@ -480,7 +482,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Text(
               'Saved conversation',
               textAlign: TextAlign.center,
-              style: TextStyle(color: ChatStyle.muted, fontSize: 13),
+              style: TextStyle(color: WeatherStyle.muted, fontSize: 13),
             ),
           );
         }
@@ -517,7 +519,7 @@ class _ChatScreenState extends State<ChatScreen> {
             MediaQuery.viewInsetsOf(context).bottom <
         430;
     return Theme(
-      data: ChatStyle.theme(context),
+      data: WeatherStyle.theme(context),
       child: Scaffold(
         body: SafeArea(
           child: Center(
@@ -525,41 +527,34 @@ class _ChatScreenState extends State<ChatScreen> {
               constraints: const BoxConstraints(maxWidth: 780),
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                  WeatherTopBar(
+                    leading: TopBarButton(
+                      tooltip: 'Back',
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onPressed: () => Navigator.maybePop(context),
                     ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Back',
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          onPressed: () => Navigator.maybePop(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            widget.isIncognito
-                                ? 'Incognito mode'
-                                : 'Weather GPT',
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ChatStyle.title.copyWith(
-                              fontSize: 21,
-                              letterSpacing: -.8,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Open weather map',
-                          icon: const Icon(Icons.landscape_rounded),
-                          onPressed: () => _openGisMapScreen(),
-                        ),
-                      ],
+                    middle: WeatherModeSwitch(
+                      onConversation: _scrollToBottom,
+                      onMap: () => _openGisMapScreen(),
+                    ),
+                    trailing: TopBarButton(
+                      tooltip: 'Choose language',
+                      icon: Icons.translate_rounded,
+                      onPressed: () => LanguagePickerSheet.show(context),
                     ),
                   ),
-                  const Divider(height: 1, color: ChatStyle.line),
+                  if (widget.isIncognito)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Incognito mode',
+                        style: TextStyle(
+                          color: WeatherStyle.teal,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  const Divider(height: 1, color: WeatherStyle.line),
                   Expanded(child: _buildThread()),
                   if (WeatherApiClient.forceOfflineMode)
                     Padding(
@@ -569,13 +564,13 @@ class _ChatScreenState extends State<ChatScreen> {
                           const Icon(
                             Icons.offline_bolt_outlined,
                             size: 18,
-                            color: ChatStyle.muted,
+                            color: WeatherStyle.muted,
                           ),
                           const SizedBox(width: 6),
                           const Expanded(
                             child: Text(
                               'Offline mode',
-                              style: TextStyle(color: ChatStyle.muted),
+                              style: TextStyle(color: WeatherStyle.muted),
                             ),
                           ),
                           TextButton(

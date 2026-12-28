@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../../core/localization/language_picker_sheet.dart';
 import '../../../core/localization/locale_service.dart';
-import 'chat_style.dart';
+import '../../../core/ui/weather_style.dart';
 import 'weather_prompts.dart';
 
 class WeatherComposer extends StatefulWidget {
@@ -12,6 +12,8 @@ class WeatherComposer extends StatefulWidget {
     required this.onSend,
     this.focusNode,
     this.onVoice,
+    this.onToggleIncognito,
+    this.incognito = false,
     this.busy = false,
     this.followUp = false,
     this.compact = false,
@@ -21,6 +23,8 @@ class WeatherComposer extends StatefulWidget {
   final FocusNode? focusNode;
   final ValueChanged<String> onSend;
   final VoidCallback? onVoice;
+  final VoidCallback? onToggleIncognito;
+  final bool incognito;
   final bool busy;
   final bool followUp;
   final bool compact;
@@ -158,7 +162,7 @@ class _WeatherComposerState extends State<WeatherComposer> {
             textCapitalization: TextCapitalization.sentences,
             maxLines: widget.compact ? 1 : 4,
             minLines: 1,
-            cursorColor: ChatStyle.teal,
+            cursorColor: WeatherStyle.teal,
             onSubmitted: _send,
             decoration: InputDecoration(
               hintText: _isListening
@@ -166,7 +170,7 @@ class _WeatherComposerState extends State<WeatherComposer> {
                   : widget.followUp
                   ? 'Ask a follow-up…'
                   : 'Ask weather...',
-              hintStyle: const TextStyle(color: ChatStyle.muted),
+              hintStyle: const TextStyle(color: WeatherStyle.muted),
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
@@ -175,7 +179,7 @@ class _WeatherComposerState extends State<WeatherComposer> {
               ),
             ),
             style: const TextStyle(
-              color: ChatStyle.ink,
+              color: WeatherStyle.ink,
               fontSize: 17,
               height: 1.35,
               letterSpacing: -.3,
@@ -184,46 +188,43 @@ class _WeatherComposerState extends State<WeatherComposer> {
           if (!widget.compact && !widget.followUp) const SizedBox(height: 14),
           Row(
             children: [
-              IconButton(
-                tooltip: 'Explore questions',
-                onPressed: widget.busy ? null : _pickPrompt,
-                icon: const Icon(Icons.add_rounded, size: 24),
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: ValueListenableBuilder<AppLanguage>(
-                    valueListenable: LocaleService.currentLanguageNotifier,
-                    builder: (context, language, _) => TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        backgroundColor: ChatStyle.soft,
-                        minimumSize: const Size(0, 34),
-                        foregroundColor: ChatStyle.teal,
-                      ),
-                      onPressed: () => LanguagePickerSheet.show(context),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.language_rounded, size: 16),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              language.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const Icon(Icons.expand_more_rounded, size: 16),
-                        ],
+              if (widget.onToggleIncognito != null) ...[
+                IconButton(
+                  tooltip: 'Explore questions',
+                  onPressed: widget.busy ? null : _pickPrompt,
+                  icon: const Icon(Icons.add_rounded, size: 24),
+                ),
+                const Expanded(child: _LanguageButton()),
+                IconButton(
+                  tooltip: widget.incognito
+                      ? 'Turn off incognito'
+                      : 'Start incognito chat',
+                  isSelected: widget.incognito,
+                  icon: const Icon(Icons.visibility_off_outlined, size: 21),
+                  selectedIcon: const Icon(
+                    Icons.visibility_off_rounded,
+                    color: WeatherStyle.teal,
+                    size: 21,
+                  ),
+                  onPressed: widget.onToggleIncognito,
+                ),
+              ] else
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Tooltip(
+                      message: 'Explore questions',
+                      child: TextButton.icon(
+                        onPressed: widget.busy ? null : _pickPrompt,
+                        icon: const Icon(Icons.add_rounded, size: 22),
+                        label: const Text(
+                          'Questions',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               IconButton(
                 tooltip: _isListening ? 'Stop listening' : 'Ask by voice',
                 onPressed: widget.busy ? null : _toggleListening,
@@ -231,7 +232,7 @@ class _WeatherComposerState extends State<WeatherComposer> {
                   _isListening
                       ? Icons.stop_circle_outlined
                       : Icons.mic_none_rounded,
-                  color: _isListening ? Colors.red : ChatStyle.ink,
+                  color: _isListening ? Colors.red : WeatherStyle.ink,
                 ),
               ),
               ValueListenableBuilder<TextEditingValue>(
@@ -242,9 +243,9 @@ class _WeatherComposerState extends State<WeatherComposer> {
                       !hasText && widget.onVoice != null && !_isListening;
                   return IconButton.filled(
                     style: IconButton.styleFrom(
-                      backgroundColor: ChatStyle.teal,
+                      backgroundColor: WeatherStyle.teal,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: ChatStyle.line,
+                      disabledBackgroundColor: WeatherStyle.line,
                     ),
                     tooltip: voice ? 'Voice assistant' : 'Send message',
                     onPressed: widget.busy
@@ -272,6 +273,57 @@ class _WeatherComposerState extends State<WeatherComposer> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LocaleService.currentLanguageNotifier,
+      builder: (context, language, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final small = constraints.maxWidth < 100;
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+              message: 'Language, ${language.englishName}',
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: small ? 5 : 10),
+                  backgroundColor: WeatherStyle.soft,
+                  minimumSize: const Size(0, 36),
+                  foregroundColor: WeatherStyle.teal,
+                ),
+                onPressed: () => LanguagePickerSheet.show(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.language_rounded, size: 17),
+                    if (!small) ...[
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          language.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const Icon(Icons.expand_more_rounded, size: 16),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -11,7 +11,8 @@ import 'features/news/screens/news_screen.dart';
 import 'features/voice/screens/voice_assistant_screen.dart';
 import 'features/map/screens/map_screen.dart';
 import 'features/weather/screens/live_weather_screen.dart';
-import 'features/chat/widgets/chat_style.dart';
+import 'core/ui/weather_style.dart';
+import 'core/ui/weather_navigation.dart';
 import 'features/chat/widgets/weather_composer.dart';
 import 'features/chat/widgets/weather_prompts.dart';
 import 'core/localization/locale_service.dart';
@@ -172,7 +173,7 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      backgroundColor: WeatherStyle.paper,
       body: PopScope(
         canPop: _currentPage == 1 && !_showMap,
         onPopInvokedWithResult: (didPop, result) {
@@ -189,6 +190,7 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
               ? const NeverScrollableScrollPhysics()
               : const BouncingScrollPhysics(parent: PageScrollPhysics()),
           onPageChanged: (index) {
+            FocusScope.of(context).unfocus();
             setState(() {
               _currentPage = index;
             });
@@ -224,40 +226,55 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
 
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Theme(
-      data: ChatStyle.theme(context),
+      data: WeatherStyle.theme(context),
       child: Material(
-        color: ChatStyle.paper,
+        color: WeatherStyle.paper,
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      tooltip: 'History and profile',
-                      icon: const Icon(Icons.menu_rounded),
-                      onPressed: () => _goToPage(0),
-                    ),
-                    IconButton(
-                      tooltip: _isIncognito
-                          ? 'Turn off incognito'
-                          : 'Start incognito chat',
-                      isSelected: _isIncognito,
-                      icon: const Icon(Icons.visibility_off_outlined),
-                      selectedIcon: const Icon(
-                        Icons.visibility_rounded,
-                        color: ChatStyle.teal,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 780),
+                child: WeatherTopBar(
+                  leading: TopBarButton(
+                    tooltip: 'History and profile',
+                    icon: Icons.person_outline_rounded,
+                    onPressed: () => _goToPage(0),
+                  ),
+                  middle: WeatherModeSwitch(
+                    search: true,
+                    onConversation: _inputFocus.requestFocus,
+                    onMap: () {
+                      _inputFocus.unfocus();
+                      setState(() => _showMap = true);
+                    },
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TopBarButton(
+                        tooltip: 'Live weather',
+                        icon: Icons.wb_sunny_outlined,
+                        onPressed: () {
+                          _inputFocus.unfocus();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LiveWeatherScreen(),
+                            ),
+                          );
+                        },
                       ),
-                      onPressed: () =>
-                          setState(() => _isIncognito = !_isIncognito),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      TopBarButton(
+                        tooltip: 'Weather bulletins',
+                        icon: Icons.article_outlined,
+                        onPressed: () => _goToPage(2),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Expanded(child: _buildAskPanel(typing)),
-              if (!typing) _buildNavigation(context),
             ],
           ),
         ),
@@ -285,7 +302,7 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                         const Icon(
                           Icons.visibility_off_outlined,
                           size: 50,
-                          color: ChatStyle.teal,
+                          color: WeatherStyle.teal,
                         )
                       else
                         const WeatherMark(),
@@ -296,18 +313,18 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                         _isIncognito ? 'Incognito mode' : 'Weather GPT',
                         textAlign: TextAlign.center,
                         style: compact || _isIncognito
-                            ? ChatStyle.title.copyWith(
+                            ? WeatherStyle.title.copyWith(
                                 fontSize: 32,
                                 letterSpacing: -1.5,
                               )
-                            : ChatStyle.title,
+                            : WeatherStyle.title,
                       ),
                       if (_isIncognito) ...[
                         const SizedBox(height: 8),
                         const Text(
                           'This chat won’t appear in your history.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: ChatStyle.muted),
+                          style: TextStyle(color: WeatherStyle.muted),
                         ),
                       ],
                       SizedBox(height: compact ? 14 : 32),
@@ -318,6 +335,9 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                       controller: _inputController,
                       focusNode: _inputFocus,
                       onSend: _startChat,
+                      incognito: _isIncognito,
+                      onToggleIncognito: () =>
+                          setState(() => _isIncognito = !_isIncognito),
                       onVoice: _isIncognito
                           ? null
                           : () => Navigator.push(
@@ -332,7 +352,7 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                       for (var index = 0; index < 3; index++) ...[
                         if (index != 0)
                           const Divider(
-                            color: ChatStyle.line,
+                            color: WeatherStyle.line,
                             height: 1,
                             indent: 40,
                             endIndent: 6,
@@ -362,83 +382,6 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
       MaterialPageRoute(
         builder: (_) =>
             ChatScreen(initialQuery: query, isIncognito: _isIncognito),
-      ),
-    );
-  }
-
-  Widget _buildNavigation(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: ChatStyle.line)),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Row(
-            children: [
-              _Destination(
-                'Ask',
-                Icons.search_rounded,
-                _inputFocus.requestFocus,
-                active: true,
-              ),
-              _Destination(
-                'Weather',
-                Icons.wb_sunny_outlined,
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LiveWeatherScreen()),
-                ),
-              ),
-              _Destination(
-                'Map',
-                Icons.landscape_rounded,
-                () => setState(() => _showMap = true),
-              ),
-              _Destination('News', Icons.article_outlined, () => _goToPage(2)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Destination extends StatelessWidget {
-  const _Destination(this.title, this.icon, this.onTap, {this.active = false});
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? ChatStyle.teal : ChatStyle.muted;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 24),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

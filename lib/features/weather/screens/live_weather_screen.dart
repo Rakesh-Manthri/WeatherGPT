@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/ui/weather_style.dart';
+import '../../../core/ui/weather_navigation.dart';
 import '../../../core/cache/offline_weather_cache.dart';
 
 /// Live Weather Data Model
@@ -318,6 +320,8 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
   bool _is5DayExpanded = false;
   bool? _overrideDayMode;
   bool _isLoadedFromCache = false;
+  bool _sampleDays = false;
+  bool _sampleHours = false;
 
   late double _currentLat;
   late double _currentLon;
@@ -570,6 +574,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             ];
 
       setState(() {
+        // A single snapshot has no daily forecast. The legacy rows below are examples.
+        _sampleDays = true;
+        _sampleHours = hourlyItems.isEmpty;
         _currentLat = (data['latitude'] as num?)?.toDouble() ?? _currentLat;
         _currentLon = (data['longitude'] as num?)?.toDouble() ?? _currentLon;
         _currentLocationName = data['location_name']?.toString() ?? _currentLocationName;
@@ -809,6 +816,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
 
       if (mounted) {
         setState(() {
+          _isLoadedFromCache = false;
+          _sampleDays = false;
+          _sampleHours = hourlyList.isEmpty;
           _currentLat = targetLat;
           _currentLon = targetLon;
           _currentLocationName = locationName;
@@ -945,11 +955,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        Color(0xFF4FA0FA),
-        Color(0xFF4093F7),
-        Color(0xFF3388F2),
-        Color(0xFF287DE9),
-        Color(0xFF1E6FDC),
+        Color(0xFF216AA1),
+        Color(0xFF246F9F),
+        Color(0xFF1E6690),
+        Color(0xFF175B7F),
+        Color(0xFF11485F),
       ],
       stops: [0.0, 0.22, 0.50, 0.78, 1.0],
     );
@@ -967,213 +977,223 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
       stops: [0.0, 0.25, 0.55, 0.8, 1.0],
     );
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          // 1. Dynamic Background Gradient: Day Azure vs Night Cosmic Midnight
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: _isDay ? dayGradient : nightGradient,
+    return Theme(
+      data: WeatherStyle.theme(context),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // 1. Dynamic Background Gradient: Day Azure vs Night Cosmic Midnight
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(gradient: _isDay ? dayGradient : nightGradient),
               ),
             ),
-          ),
 
-          // 2. Atmospheric Sky Effect: Soft daytime cumulus clouds vs Twinkling nocturnal stars
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 380,
-            child: CustomPaint(
-              painter: _isDay ? _DaytimeCloudPainter() : _StarFieldPainter(),
+            // 2. Atmospheric Sky Effect: Soft daytime cumulus clouds vs Twinkling nocturnal stars
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 380,
+              child: CustomPaint(painter: _isDay ? _DaytimeCloudPainter() : _StarFieldPainter()),
             ),
-          ),
 
-          // 3. Main Scrollable Content
-          SafeArea(
-            child: Column(
-              children: [
-                // Top App Bar: "+" ... City & Indicator ... "..."
-                _buildTopAppBar(),
+            // 3. Main Scrollable Content
+            SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    children: [
+                      _buildTopAppBar(),
 
-                Expanded(
-                  child: _isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : _errorMessage != null
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24.0),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
+                      Expanded(
+                        child: _isLoading
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : _errorMessage != null
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.cloud_off_rounded,
+                                        size: 54,
+                                        color: Colors.white60,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _errorMessage!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: Colors.white, fontSize: 15),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      ElevatedButton.icon(
+                                        onPressed: () => _fetchLiveWeather(
+                                          lat: _currentLat,
+                                          lon: _currentLon,
+                                          name: _currentLocationName,
+                                        ),
+                                        icon: const Icon(Icons.refresh_rounded),
+                                        label: const Text('Try Again'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.white.withValues(alpha: 0.2),
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : RefreshIndicator(
+                                onRefresh: () => _fetchLiveWeather(
+                                  lat: _currentLat,
+                                  lon: _currentLon,
+                                  name: _currentLocationName,
+                                ),
+                                color: _isDay ? const Color(0xFF11485F) : const Color(0xFF1B4D96),
+                                backgroundColor: Colors.white,
+                                child: ListView(
+                                  physics: const AlwaysScrollableScrollPhysics(
+                                    parent: BouncingScrollPhysics(),
+                                  ),
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                                   children: [
-                                    const Icon(Icons.cloud_off_rounded, size: 54, color: Colors.white60),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      _errorMessage!,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(color: Colors.white, fontSize: 15),
-                                    ),
+                                    if (_isLoadedFromCache)
+                                      Center(
+                                        child: Container(
+                                          margin: const EdgeInsets.only(bottom: 12),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.22),
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(
+                                              color: Colors.white.withValues(alpha: 0.35),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.cloud_done_outlined,
+                                                size: 14,
+                                                color: Colors.white,
+                                              ),
+                                              SizedBox(width: 6),
+                                              Text(
+                                                'Saved weather report',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+
+                                    // 1. Hero Temperature Section
+                                    _buildHeroSection(_weatherData!),
+                                    const SizedBox(height: 32),
+
+                                    // 2. 5-Day Forecast Card
+                                    _buildFiveDayForecastCard(_weatherData!),
                                     const SizedBox(height: 16),
-                                    ElevatedButton.icon(
-                                      onPressed: () => _fetchLiveWeather(
-                                        lat: _currentLat,
-                                        lon: _currentLon,
-                                        name: _currentLocationName,
-                                      ),
-                                      icon: const Icon(Icons.refresh_rounded),
-                                      label: const Text('Try Again'),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.white.withValues(alpha: 0.2),
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                      ),
-                                    ),
+
+                                    // 3. 24-Hour Forecast Card (Continuous Bezier Curve)
+                                    _buildHourlyForecastCard(_weatherData!),
+                                    const SizedBox(height: 16),
+
+                                    // 4. Asymmetric Meteorological Grid (Wind + Sun Arc & Vital Metrics)
+                                    _buildMeteorologicalGrid(_weatherData!),
+                                    const SizedBox(height: 16),
+
+                                    // 5. AQI Banner Card
+                                    _buildAqiBannerCard(_weatherData!),
+                                    const SizedBox(height: 24),
+
+                                    // 6. Provider Footer
+                                    _buildProviderFooter(_weatherData!),
                                   ],
                                 ),
                               ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: () => _fetchLiveWeather(
-                                lat: _currentLat,
-                                lon: _currentLon,
-                                name: _currentLocationName,
-                              ),
-                              color: _isDay ? const Color(0xFF1E6FDC) : const Color(0xFF1B4D96),
-                              backgroundColor: Colors.white,
-                              child: ListView(
-                                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                                children: [
-                                  if (_isLoadedFromCache)
-                                    Center(
-                                      child: Container(
-                                        margin: const EdgeInsets.only(bottom: 12),
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.22),
-                                          borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.35),
-                                            width: 0.8,
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.cloud_done_outlined, size: 14, color: Colors.white),
-                                            SizedBox(width: 6),
-                                            Text(
-                                              'Loaded from cache data',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-
-                                  // 1. Hero Temperature Section
-                                  _buildHeroSection(_weatherData!),
-                                  const SizedBox(height: 32),
-
-                                  // 2. 5-Day Forecast Card
-                                  _buildFiveDayForecastCard(_weatherData!),
-                                  const SizedBox(height: 16),
-
-                                  // 3. 24-Hour Forecast Card (Continuous Bezier Curve)
-                                  _buildHourlyForecastCard(_weatherData!),
-                                  const SizedBox(height: 16),
-
-                                  // 4. Asymmetric Meteorological Grid (Wind + Sun Arc & Vital Metrics)
-                                  _buildMeteorologicalGrid(_weatherData!),
-                                  const SizedBox(height: 16),
-
-                                  // 5. AQI Banner Card
-                                  _buildAqiBannerCard(_weatherData!),
-                                  const SizedBox(height: 24),
-
-                                  // 6. Provider Footer
-                                  _buildProviderFooter(_weatherData!),
-                                ],
-                              ),
-                            ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// Top App Bar matching the screenshot:
-  /// Left "+" | Center "City Name" with navigation indicator | Right "..."
   Widget _buildTopAppBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return WeatherTopBar(
+      leading: TopBarButton(
+        icon: Icons.arrow_back_ios_new_rounded,
+        tooltip: 'Back',
+        onPressed: () => Navigator.maybePop(context),
+      ),
+      middle: TextButton(
+        onPressed: _showCitySearchSheet,
+        style: TextButton.styleFrom(
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.navigation, size: 15),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                _currentLocationName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            icon: const Icon(Icons.add, color: Colors.white, size: 28),
-            splashRadius: 24,
+          TopBarButton(
+            icon: Icons.add,
             tooltip: 'Add / Search City',
             onPressed: _showCitySearchSheet,
           ),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _currentLocationName,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.rotate(
-                      angle: -0.35,
-                      child: const Icon(
-                        Icons.navigation,
-                        size: 8,
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 4,
-                      height: 4,
-                      decoration: const BoxDecoration(
-                        color: Colors.white70,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(width: 6),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white, size: 24),
-            color: _isDay ? const Color(0xFF287DE9) : const Color(0xFF143B77),
+            tooltip: 'Weather options',
+            icon: const Icon(Icons.more_vert, size: 22),
+            iconColor: WeatherStyle.ink,
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              fixedSize: const Size.square(44),
+            ),
+            color: _isDay ? const Color(0xFF175B7F) : const Color(0xFF143B77),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             onSelected: (val) {
               if (val == 'current_location') {
@@ -1278,7 +1298,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_isDay ? Icons.nightlight_round : Icons.wb_sunny_rounded, color: Colors.white, size: 18),
+                    Icon(
+                      _isDay ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1301,11 +1325,15 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
   /// "Clear 20°/8°" or "Clear 28°/14°"
   /// Capsule pill: Leaf AQI 26 in Day / Mask AQI 106 in Night
   Widget _buildHeroSection(LiveWeatherData data) {
-    final pillBg = _isDay ? Colors.white.withValues(alpha: 0.24) : Colors.white.withValues(alpha: 0.16);
+    final pillBg = _isDay
+        ? Colors.white.withValues(alpha: 0.24)
+        : Colors.white.withValues(alpha: 0.16);
     final pillBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.32), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8);
-    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100)) ? Icons.eco_rounded : Icons.masks_rounded;
+    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100))
+        ? Icons.eco_rounded
+        : Icons.masks_rounded;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1320,7 +1348,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             Text(
               '${data.temperature.round()}',
               style: const TextStyle(
-                fontFamily: 'sans-serif',
+                fontFamily: 'DM Sans',
                 fontSize: 88,
                 fontWeight: FontWeight.w300,
                 color: Colors.white,
@@ -1331,9 +1359,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8, left: 2),
               child: Text(
-                '°c',
+                '°C',
                 style: TextStyle(
-                  fontFamily: 'sans-serif',
+                  fontFamily: 'DM Sans',
                   fontSize: 32,
                   fontWeight: FontWeight.w300,
                   color: Colors.white,
@@ -1367,11 +1395,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                aqiIcon,
-                size: 15,
-                color: Colors.white,
-              ),
+              Icon(aqiIcon, size: 15, color: Colors.white),
               const SizedBox(width: 6),
               Text(
                 'AQI ${data.aqi}',
@@ -1393,15 +1417,17 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
   /// - Daily rows with weather icon and temperatures
   /// - Full-width pill button: "5-day forecast" (toggles expand)
   Widget _buildFiveDayForecastCard(LiveWeatherData data) {
-    final displayItems = _is5DayExpanded
-        ? data.daily
-        : data.daily.take(3).toList();
+    final displayItems = _is5DayExpanded ? data.daily : data.daily.take(3).toList();
 
-    final cardBg = _isDay ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.12);
+    final cardBg = _isDay
+        ? Colors.white.withValues(alpha: 0.18)
+        : Colors.white.withValues(alpha: 0.12);
     final cardBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.28), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.15), width: 0.8);
-    final buttonBg = _isDay ? Colors.white.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.16);
+    final buttonBg = _isDay
+        ? Colors.white.withValues(alpha: 0.22)
+        : Colors.white.withValues(alpha: 0.16);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1414,7 +1440,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
+          Wrap(
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(
                 Icons.calendar_month_outlined,
@@ -1430,6 +1458,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                   color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
+              if (_sampleDays)
+                const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: Text('· Sample', style: TextStyle(color: Colors.white, fontSize: 13)),
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -1440,30 +1473,28 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: Row(
                 children: [
-                  Icon(
-                    item.icon,
-                    size: 22,
-                    color: item.iconColor,
-                  ),
+                  Icon(item.icon, size: 22, color: item.iconColor),
                   const SizedBox(width: 12),
-                  Text(
-                    item.dayName,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          item.dayName,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          item.conditionName,
+                          style: const TextStyle(fontSize: 15, color: Colors.white),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    item.conditionName,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                  const Spacer(),
                   Text(
                     '${item.maxTemp.round()}°  /  ${item.minTemp.round()}°',
                     style: const TextStyle(
@@ -1479,32 +1510,17 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
 
           const SizedBox(height: 12),
 
-          // 5-Day Forecast Bottom Pill Button
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _is5DayExpanded = !_is5DayExpanded;
-              });
-            },
-            child: Container(
-              height: 44,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: buttonBg,
-                borderRadius: BorderRadius.circular(22),
+          if (data.daily.length > 3)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: buttonBg,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(44),
               ),
-              child: Center(
-                child: Text(
-                  _is5DayExpanded ? 'Show less' : '5-day forecast',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              onPressed: () => setState(() => _is5DayExpanded = !_is5DayExpanded),
+              icon: Icon(_is5DayExpanded ? Icons.expand_less : Icons.expand_more),
+              label: Text(_is5DayExpanded ? 'Show less' : '5-day forecast'),
             ),
-          ),
         ],
       ),
     );
@@ -1518,7 +1534,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
   /// - Wind speed under icons ("9.8km/h" or "14.9km/h")
   /// - Time labels under wind speed ("Now", "13:00", "17:04", etc.)
   Widget _buildHourlyForecastCard(LiveWeatherData data) {
-    final cardBg = _isDay ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.12);
+    final cardBg = _isDay
+        ? Colors.white.withValues(alpha: 0.18)
+        : Colors.white.withValues(alpha: 0.12);
     final cardBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.28), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.15), width: 0.8);
@@ -1534,13 +1552,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
+          Wrap(
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icon(
-                Icons.access_time_rounded,
-                size: 16,
-                color: Colors.white.withValues(alpha: 0.8),
-              ),
+              Icon(Icons.access_time_rounded, size: 16, color: Colors.white.withValues(alpha: 0.8)),
               const SizedBox(width: 8),
               Text(
                 '24-hour forecast',
@@ -1550,15 +1566,17 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                   color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
+              if (_sampleHours)
+                const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: Text('· Sample', style: TextStyle(color: Colors.white, fontSize: 13)),
+                ),
             ],
           ),
           const SizedBox(height: 12),
 
           // Horizontal Continuous Curve View
-          SizedBox(
-            height: 175,
-            child: _HourlyCurveScrollable(hourlyItems: data.hourly),
-          ),
+          SizedBox(height: 175, child: _HourlyCurveScrollable(hourlyItems: data.hourly)),
         ],
       ),
     );
@@ -1579,157 +1597,161 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
     final cardBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.28), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.15), width: 0.8);
-    final cardBg = _isDay ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.12);
+    final cardBg = _isDay
+        ? Colors.white.withValues(alpha: 0.18)
+        : Colors.white.withValues(alpha: 0.12);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final compassAndSun = Column(
       children: [
-        // Left Column: Wind Card + Sun Card
-        Expanded(
-          child: Column(
+        // 1. Wind Compass Card
+        Container(
+          constraints: const BoxConstraints(minHeight: 142),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(cardRadius),
+            border: cardBorder,
+          ),
+          child: Row(
             children: [
-              // 1. Wind Compass Card
-              Container(
-                height: 142,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(cardRadius),
-                  border: cardBorder,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            data.windDirectionCardinal,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${data.windSpeed.toStringAsFixed(1)}km/h',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    CustomPaint(
-                      size: const Size(64, 64),
-                      painter: _CompassPainter(windDirection: data.windDirection),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 2. Sun Arc Card
-              Container(
-                height: 142,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(cardRadius),
-                  border: cardBorder,
-                ),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '${data.sunrise} Sunrise',
+                      data.windDirectionCardinal,
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${data.sunset} Sunset',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      height: 52,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: _SunArcPainter(isDay: data.isDay),
+                      '${data.windSpeed.toStringAsFixed(1)}km/h',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
                       ),
                     ),
                   ],
                 ),
               ),
+              CustomPaint(
+                size: const Size(64, 64),
+                painter: _CompassPainter(windDirection: data.windDirection),
+              ),
             ],
           ),
         ),
+        const SizedBox(height: 12),
 
-        const SizedBox(width: 12),
-
-        // Right Column: Taller Vital Metrics Card (Height 296 = 142 + 12 + 142)
-        Expanded(
-          child: Container(
-            height: 296,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(cardRadius),
-              border: cardBorder,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildMetricRow('Humidity', '${data.humidity}%'),
-                _buildDivider(),
-                _buildMetricRow('Real feel', '${data.apparentTemperature.round()}°'),
-                _buildDivider(),
-                _buildMetricRow('UV', '${data.uvIndex.round()}'),
-                _buildDivider(),
-                _buildMetricRow('Pressure', '${data.pressure.round()}mbar'),
-                _buildDivider(),
-                _buildMetricRow('Chance of rain', '${data.rainChance}%'),
-              ],
-            ),
+        // 2. Sun Arc Card
+        Container(
+          constraints: const BoxConstraints(minHeight: 142),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(cardRadius),
+            border: cardBorder,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${data.sunrise} Sunrise',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${data.sunset} Sunset',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withValues(alpha: 0.85),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 52,
+                width: double.infinity,
+                child: CustomPaint(painter: _SunArcPainter(isDay: data.isDay)),
+              ),
+            ],
           ),
         ),
       ],
     );
+    final metrics = Container(
+      constraints: const BoxConstraints(minHeight: 296),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(cardRadius),
+        border: cardBorder,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildMetricRow('Humidity', '${data.humidity}%'),
+          _buildDivider(),
+          _buildMetricRow('Real feel', '${data.apparentTemperature.round()}°'),
+          _buildDivider(),
+          _buildMetricRow('UV', '${data.uvIndex.round()}'),
+          _buildDivider(),
+          _buildMetricRow('Pressure', '${data.pressure.round()}mbar'),
+          _buildDivider(),
+          _buildMetricRow('Chance of rain', '${data.rainChance}%'),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 390 || MediaQuery.textScalerOf(context).scale(14) > 16) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [compassAndSun, const SizedBox(height: 12), metrics],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: compassAndSun),
+            const SizedBox(width: 12),
+            Expanded(child: metrics),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildMetricRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-            color: Colors.white.withValues(alpha: 0.85),
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: 8,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+          Text(
+            value,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1742,11 +1764,15 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
 
   /// AQI Banner Card matching Screenshots
   Widget _buildAqiBannerCard(LiveWeatherData data) {
-    final cardBg = _isDay ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.12);
+    final cardBg = _isDay
+        ? Colors.white.withValues(alpha: 0.18)
+        : Colors.white.withValues(alpha: 0.12);
     final cardBorder = _isDay
         ? Border.all(color: Colors.white.withValues(alpha: 0.28), width: 0.8)
         : Border.all(color: Colors.white.withValues(alpha: 0.15), width: 0.8);
-    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100)) ? Icons.eco_rounded : Icons.masks_rounded;
+    final aqiIcon = (data.aqi <= 50 || (_isDay && data.aqi <= 100))
+        ? Icons.eco_rounded
+        : Icons.masks_rounded;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1755,23 +1781,16 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
         borderRadius: BorderRadius.circular(24),
         border: cardBorder,
       ),
-      child: Row(
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(
-            aqiIcon,
-            size: 24,
-            color: Colors.white,
-          ),
-          const SizedBox(width: 12),
+          Icon(aqiIcon, size: 24, color: Colors.white),
           Text(
             'AQI ${data.aqi}',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
           ),
-          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
@@ -1781,14 +1800,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             ),
             child: Text(
               data.aqiStatus,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: data.aqiColor,
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
             ),
           ),
-          const Spacer(),
           Text(
             'PM2.5: ${data.pm25.toStringAsFixed(0)}µg/m³',
             style: TextStyle(
@@ -1804,8 +1818,9 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
 
   /// Provider Footer matching Screenshots
   Widget _buildProviderFooter(LiveWeatherData data) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           'Data provided in part by  ',
@@ -1815,11 +1830,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
             color: Colors.white.withValues(alpha: 0.65),
           ),
         ),
-        Icon(
-          Icons.auto_awesome_rounded,
-          size: 13,
-          color: Colors.white.withValues(alpha: 0.85),
-        ),
+        Icon(Icons.auto_awesome_rounded, size: 13, color: Colors.white.withValues(alpha: 0.85)),
         const SizedBox(width: 4),
         Text(
           data.isWeatherNextPrimary ? 'WeatherNext 3 & Open-Meteo' : 'Open-Meteo',
@@ -1845,7 +1856,7 @@ class _HourlyCurveScrollable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const itemWidth = 66.0;
-    final totalWidth = max(hourlyItems.length * itemWidth, MediaQuery.of(context).size.width - 64);
+    final totalWidth = hourlyItems.length * itemWidth;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -1976,6 +1987,7 @@ class _TemperatureSplinePainter extends CustomPainter {
       final textSpan = TextSpan(
         text: tempText,
         style: TextStyle(
+          fontFamily: 'DM Sans',
           fontSize: hourlyItems[i].customLabel != null ? 12 : 14,
           fontWeight: FontWeight.w600,
           color: Colors.white,
@@ -2023,6 +2035,7 @@ class _CompassPainter extends CustomPainter {
       final span = TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: 'DM Sans',
           fontSize: 9,
           fontWeight: isNorth ? FontWeight.w700 : FontWeight.w500,
           color: isNorth ? Colors.white : Colors.white60,

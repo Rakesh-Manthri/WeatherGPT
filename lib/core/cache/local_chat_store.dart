@@ -42,7 +42,7 @@ class LocalChatStore {
   static Future<void> saveSession({
     required String sessionId,
     String? title,
-    bool isPinned = false,
+    bool? isPinned,
     DateTime? createdAt,
     String? lastMessage,
   }) async {
@@ -66,7 +66,7 @@ class LocalChatStore {
       } else if (!sessionMap.containsKey('title')) {
         sessionMap['title'] = 'Weather Conversation';
       }
-      sessionMap['is_pinned'] = isPinned;
+      sessionMap['is_pinned'] = isPinned ?? sessionMap['is_pinned'] ?? false;
       sessionMap['created_at'] = (createdAt ?? DateTime.now()).toIso8601String();
       if (lastMessage != null) {
         sessionMap['last_message'] = lastMessage;

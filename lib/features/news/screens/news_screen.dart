@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/api/weather_api_client.dart';
+import '../../../core/ui/weather_navigation.dart';
+import '../../../core/ui/weather_style.dart';
 
 class NewsScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -12,22 +14,24 @@ class NewsScreen extends StatefulWidget {
   State<NewsScreen> createState() => _NewsScreenState();
 }
 
+enum _Feed { live, saved, examples }
+
 class _NewsScreenState extends State<NewsScreen> {
   final WeatherApiClient _apiClient = WeatherApiClient();
   String _selectedCategory = 'ALL';
   bool _isLoading = true;
-  bool _isOfflineCache = false;
   List<Map<String, dynamic>> _articles = [];
-  String? _errorMessage;
+  _Feed _feed = _Feed.live;
+  int _request = 0;
 
-  static const List<Map<String, String>> _categories = [
-    {'id': 'ALL', 'label': 'All Updates', 'icon': '📰'},
-    {'id': 'ALERTS', 'label': 'Disaster Alerts', 'icon': '🚨'},
-    {'id': 'AGRICULTURE', 'label': 'Krishi & Sowing', 'icon': '🌱'},
-    {'id': 'CYCLONE', 'label': 'Cyclones & Squalls', 'icon': '🌀'},
-    {'id': 'MONSOON', 'label': 'Monsoon Surge', 'icon': '🌧️'},
-    {'id': 'CLIMATE', 'label': 'Microclimate & UHI', 'icon': '🌡️'},
-  ];
+  static const _categories = {
+    'ALL': 'All Updates',
+    'ALERTS': 'Disaster Alerts',
+    'AGRICULTURE': 'Krishi & Sowing',
+    'CYCLONE': 'Cyclones & Squalls',
+    'MONSOON': 'Monsoon Surge',
+    'CLIMATE': 'Microclimate & UHI',
+  };
 
   @override
   void initState() {
@@ -35,274 +39,180 @@ class _NewsScreenState extends State<NewsScreen> {
     _loadNews();
   }
 
-  String _cacheKey(String category) => 'cached_news_$category';
+  // Earlier versions also saved the built-in offline examples to the cache.
+  bool _isExample(Map<String, dynamic> item) =>
+      item['id']?.toString().startsWith('NEWS-OFFLINE-') ?? false;
 
   Future<void> _loadNews() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-      _isOfflineCache = false;
-    });
+    final request = ++_request;
+    final category = _selectedCategory;
+    final key = 'cached_news_$category';
+    setState(() => _isLoading = true);
 
+    var items = <Map<String, dynamic>>[];
+    var feed = _Feed.live;
     try {
-      final items = await _apiClient.getWeatherNews(
-        category: _selectedCategory,
+      items = await _apiClient.getWeatherNews(
+        category: category,
         source: 'ALL',
         limit: 20,
       );
-
-      // Cache locally in SharedPreferences for offline reading
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_cacheKey(_selectedCategory), jsonEncode(items));
-      } catch (_) {}
-
-      if (mounted) {
-        setState(() {
-          _articles = items;
-          _isLoading = false;
-        });
+      if (WeatherApiClient.forceOfflineMode || items.any(_isExample)) {
+        feed = _Feed.examples;
       }
-    } catch (e) {
-      // Offline fallback: load from SharedPreferences cache
-      List<Map<String, dynamic>> fallback = [];
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final cachedJson = prefs.getString(_cacheKey(_selectedCategory));
-        if (cachedJson != null && cachedJson.isNotEmpty) {
-          final decoded = jsonDecode(cachedJson) as List<dynamic>;
-          fallback = decoded.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
-        }
-      } catch (_) {}
-
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          if (fallback.isNotEmpty) {
-            _articles = fallback;
-            _isOfflineCache = true;
-          } else {
-            _errorMessage = 'Could not load meteorological news: $e';
-          }
-        });
-      }
+    } catch (error) {
+      debugPrint('Could not load bulletins: $error');
+      feed = _Feed.saved;
     }
-  }
+    if (!mounted || request != _request) return;
 
-  void _onCategorySelected(String categoryId) {
-    if (_selectedCategory == categoryId) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (feed == _Feed.live) {
+        await prefs.setString(key, jsonEncode(items));
+      } else {
+        final saved = (jsonDecode(prefs.getString(key) ?? '[]') as List)
+            .whereType<Map<String, dynamic>>()
+            .where((article) => !_isExample(article))
+            .toList();
+        if (saved.isNotEmpty) {
+          items = saved;
+          feed = _Feed.saved;
+        }
+      }
+    } catch (error) {
+      debugPrint('Could not read or save bulletins: $error');
+    }
+    if (!mounted || request != _request) return;
     setState(() {
-      _selectedCategory = categoryId;
+      _articles = items;
+      _feed = feed;
+      _isLoading = false;
     });
-    _loadNews();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Navigation Bar
+    return WeatherSection(
+      title: 'Weather & Agro Bulletins',
+      onBack: widget.onBack,
+      action: TopBarButton(
+        icon: Icons.refresh_rounded,
+        tooltip: 'Refresh bulletins',
+        onPressed: _loadNews,
+      ),
+      child: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                for (final category in _categories.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(category.value),
+                      selected: category.key == _selectedCategory,
+                      showCheckmark: false,
+                      backgroundColor: Colors.white,
+                      selectedColor: WeatherStyle.teal,
+                      side: BorderSide(
+                        color: category.key == _selectedCategory
+                            ? WeatherStyle.teal
+                            : WeatherStyle.line,
+                      ),
+                      shape: const StadiumBorder(),
+                      labelStyle: TextStyle(
+                        color: category.key == _selectedCategory
+                            ? Colors.white
+                            : WeatherStyle.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (selected) {
+                        if (!selected) return;
+                        _selectedCategory = category.key;
+                        _loadNews();
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (!_isLoading && _feed != _Feed.live)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _NewsCircularIconButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    onPressed: () {
-                      if (widget.onBack != null) {
-                        widget.onBack!();
-                      } else if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      }
-                    },
+                  const Icon(
+                    Icons.cloud_off_outlined,
+                    color: WeatherStyle.muted,
+                    size: 17,
                   ),
-
-                  // Pill Styled Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _feed == _Feed.examples
+                          ? 'Offline · Sample bulletins only'
+                          : 'Offline · Showing saved bulletins',
+                      style: const TextStyle(
+                        color: WeatherStyle.muted,
+                        fontSize: 13,
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.feed_rounded, size: 16, color: Color(0xFF1C1C1E)),
-                        SizedBox(width: 6),
-                        Text(
-                          'Weather & Agro Bulletins',
-                          style: TextStyle(
-                            fontFamily: 'serif',
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1C1C1E),
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  _NewsCircularIconButton(
-                    icon: Icons.refresh_rounded,
-                    onPressed: _loadNews,
                   ),
                 ],
               ),
             ),
-
-            // Category Horizontal Chips Bar
-            SizedBox(
-              height: 38,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
-                itemCount: _categories.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final cat = _categories[index];
-                  final isSelected = cat['id'] == _selectedCategory;
-
-                  return GestureDetector(
-                    onTap: () => _onCategorySelected(cat['id']!),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF1C1C1E) : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF1C1C1E)
-                              : Colors.black.withValues(alpha: 0.08),
-                        ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.12),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(cat['icon']!, style: const TextStyle(fontSize: 12)),
-                          const SizedBox(width: 6),
-                          Text(
-                            cat['label']!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: isSelected ? Colors.white : const Color(0xFF555555),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            if (_isOfflineCache)
-              Container(
-                margin: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.offline_pin_rounded, size: 13, color: Color(0xFFD97706)),
-                    SizedBox(width: 6),
-                    Text(
-                      'Showing offline cached articles',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFB45309),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            const SizedBox(height: 8),
-
-            // News Feed List
-            Expanded(
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator.adaptive(
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadNews,
-                      child: _articles.isEmpty
-                          ? ListView(
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator.adaptive())
+                : RefreshIndicator(
+                    onRefresh: _loadNews,
+                    child: ListView.separated(
+                      key: ValueKey(_selectedCategory),
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: _articles.isEmpty ? 1 : _articles.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        if (_articles.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 56),
+                            child: Column(
                               children: [
-                                const SizedBox(height: 100),
-                                Center(
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        _errorMessage != null
-                                            ? Icons.error_outline_rounded
-                                            : Icons.check_circle_outline_rounded,
-                                        size: 48,
-                                        color: _errorMessage != null
-                                            ? Colors.orange.shade400
-                                            : Colors.grey.shade400,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        _errorMessage ?? 'No reports in this category',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontFamily: 'serif',
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF666666),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                const Icon(
+                                  Icons.feed_outlined,
+                                  size: 38,
+                                  color: WeatherStyle.teal,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  _feed == _Feed.live
+                                      ? 'No reports in this category'
+                                      : 'No bulletins available offline',
+                                  textAlign: TextAlign.center,
+                                ),
+                                TextButton(
+                                  onPressed: _loadNews,
+                                  child: const Text('Try again'),
                                 ),
                               ],
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                              itemCount: _articles.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 14),
-                              itemBuilder: (context, index) {
-                                final article = _articles[index];
-                                return _WeatherNewsCard(article: article);
-                              },
                             ),
+                          );
+                        }
+                        final article = _articles[index];
+                        return _WeatherNewsCard(
+                          key: ValueKey(article['id'] ?? index),
+                          article: article,
+                          example: _feed == _Feed.examples,
+                        );
+                      },
                     ),
-            ),
-          ],
-        ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -310,233 +220,147 @@ class _NewsScreenState extends State<NewsScreen> {
 
 class _WeatherNewsCard extends StatelessWidget {
   final Map<String, dynamic> article;
+  final bool example;
 
-  const _WeatherNewsCard({required this.article});
-
-  Color _getSeverityColor(String severity) {
-    switch (severity.toUpperCase()) {
-      case 'CRITICAL':
-        return const Color(0xFFD32F2F);
-      case 'WARNING':
-        return const Color(0xFFF57C00);
-      case 'ADVISORY':
-        return const Color(0xFF1976D2);
-      default:
-        return const Color(0xFF2E7D32);
-    }
-  }
-
-  String _formatTimeAgo(dynamic epochSec) {
-    if (epochSec is! num) return 'Recently';
-    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final diff = nowSec - epochSec.toInt();
-    if (diff < 3600) return '${(diff / 60).round()}m ago';
-    if (diff < 86400) return '${(diff / 3600).round()}h ago';
-    return '${(diff / 86400).round()}d ago';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final title = article['title']?.toString() ?? 'Weather Bulletin';
-    final summary = article['summary']?.toString() ?? '';
-    final source = article['source']?.toString() ?? 'Official Meteorological Bureau';
-    final severity = article['severity']?.toString() ?? 'INFO';
-    final region = article['region']?.toString() ?? 'India';
-    final citations = (article['citations'] as List?)?.map((e) => e.toString()).toList() ?? [];
-    final severityColor = _getSeverityColor(severity);
-    final timeAgo = _formatTimeAgo(article['published_at']);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Tag & Time Header
-          Row(
-            children: [
-              // Severity pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: severityColor.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  severity.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: severityColor,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-
-              // Region pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.location_on_outlined, size: 11, color: Color(0xFF4B5563)),
-                    const SizedBox(width: 3),
-                    Text(
-                      region,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF444444),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const Spacer(),
-              Text(
-                timeAgo,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey.shade500,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Headline
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'serif',
-              fontSize: 16.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1C1C1E),
-              height: 1.3,
-              letterSpacing: -0.2,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          // Summary Body
-          Text(
-            summary,
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: Color(0xFF444444),
-              height: 1.45,
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Verifiable Citations Footer
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF9F9FA),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.shield_outlined, size: 13, color: Color(0xFF2E7D32)),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        source,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1C1C1E),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (citations.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: citations.map((citation) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-                        ),
-                        child: Text(
-                          '🔗 $citation',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF666666),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NewsCircularIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  const _NewsCircularIconButton({
-    required this.icon,
-    required this.onPressed,
+  const _WeatherNewsCard({
+    super.key,
+    required this.article,
+    required this.example,
   });
 
+  String _formatTimeAgo(num epochSec) {
+    final seconds =
+        DateTime.now().millisecondsSinceEpoch ~/ 1000 - epochSec.toInt();
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return '${seconds ~/ 60}m ago';
+    if (seconds < 86400) return '${seconds ~/ 3600}h ago';
+    return '${seconds ~/ 86400}d ago';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    final severity = article['severity']?.toString().toUpperCase() ?? 'INFO';
+    final color = switch (severity) {
+      'CRITICAL' => const Color(0xFFB23224),
+      'WARNING' => const Color(0xFF975010),
+      'ADVISORY' => const Color(0xFF255FA0),
+      _ => WeatherStyle.teal,
+    };
+    final citations = (article['citations'] as List?) ?? [];
+    final published = article['published_at'];
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: WeatherStyle.line),
       ),
-      child: IconButton(
-        icon: Icon(icon, size: 18, color: const Color(0xFF1C1C1E)),
-        onPressed: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    severity,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .5,
+                    ),
+                  ),
+                ),
+                if (article['region'] != null)
+                  Text(
+                    article['region'].toString(),
+                    style: const TextStyle(
+                      color: WeatherStyle.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                if (!example && published is num)
+                  Text(
+                    _formatTimeAgo(published),
+                    style: const TextStyle(
+                      color: WeatherStyle.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              article['title']?.toString() ?? 'Weather bulletin',
+              style: WeatherStyle.title.copyWith(
+                fontSize: 22,
+                height: 1.17,
+                letterSpacing: -.65,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              article['summary']?.toString() ?? '',
+              style: const TextStyle(fontSize: 15, height: 1.45),
+            ),
+            if (article['source'] != null || citations.isNotEmpty) ...[
+              const Divider(color: WeatherStyle.line, height: 26),
+              if (article['source'] != null)
+                Text(
+                  article['source'].toString(),
+                  style: const TextStyle(
+                    color: WeatherStyle.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              if (citations.isNotEmpty)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  dense: true,
+                  shape: const Border(),
+                  minTileHeight: 42,
+                  iconColor: WeatherStyle.teal,
+                  collapsedIconColor: WeatherStyle.teal,
+                  title: Text(
+                    citations.length == 1
+                        ? '1 reference'
+                        : '${citations.length} references',
+                    style: const TextStyle(
+                      color: WeatherStyle.teal,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  expandedAlignment: Alignment.centerLeft,
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final reference in citations)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: SelectableText(
+                          reference.toString(),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }

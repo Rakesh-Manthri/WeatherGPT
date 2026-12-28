@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'chat_style.dart';
+import '../../../core/ui/weather_style.dart';
 
 typedef WeatherPrompt = ({IconData icon, Color color, String question});
 
@@ -11,7 +11,7 @@ const weatherPrompts = <WeatherPrompt>[
   ),
   (
     icon: Icons.air_rounded,
-    color: ChatStyle.teal,
+    color: WeatherStyle.teal,
     question: 'How is the air quality today?',
   ),
   (
@@ -21,7 +21,7 @@ const weatherPrompts = <WeatherPrompt>[
   ),
   (
     icon: Icons.radar_rounded,
-    color: ChatStyle.teal,
+    color: WeatherStyle.teal,
     question: 'Show the rain radar and wind map',
   ),
   (
@@ -51,7 +51,7 @@ const weatherPrompts = <WeatherPrompt>[
   ),
   (
     icon: Icons.eco_outlined,
-    color: ChatStyle.teal,
+    color: WeatherStyle.teal,
     question:
         'Is today good for sowing crops according to the weather and Panchangam?',
   ),
@@ -83,7 +83,7 @@ class PromptRow extends StatelessWidget {
             const SizedBox(width: 6),
             const Icon(
               Icons.north_east_rounded,
-              color: ChatStyle.muted,
+              color: WeatherStyle.muted,
               size: 17,
             ),
           ],
@@ -96,7 +96,7 @@ class PromptRow extends StatelessWidget {
 Future<String?> choosePrompt(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: ChatStyle.paper,
+    backgroundColor: WeatherStyle.paper,
     showDragHandle: true,
     isScrollControlled: true,
     useSafeArea: true,
