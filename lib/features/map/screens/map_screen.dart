@@ -7,6 +7,8 @@ import '../../chat/services/weather_share_service.dart';
 import '../../../core/api/weather_api_client.dart';
 import '../../../core/cache/offline_weather_cache.dart';
 import '../../../core/navigation/slide_page_route.dart';
+import '../../../core/ui/weather_navigation.dart';
+import '../../../core/ui/weather_style.dart';
 import '../services/rainviewer_service.dart';
 import '../widgets/radar_animation_controls.dart';
 import '../widgets/radar_sweep_painter.dart';
@@ -43,7 +45,6 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMixin {
   final WeatherApiClient _apiClient = WeatherApiClient();
-  int _selectedToggleIndex = 1; // 1 represents GIS Map mode
   GisMapLayer _activeGisLayer = GisMapLayer.cleanMap;
   MapplsMapController? _mapController;
   bool _mapStyleLoaded = false;
@@ -561,70 +562,50 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             left: 0,
             right: 0,
             child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WeatherTopBar(
+                    leading: TopBarButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onPressed: _navigateBackToChat,
+                      tooltip: 'Back to chat',
+                    ),
+                    middle: WeatherModeSwitch(
+                      mapSelected: true,
+                      onConversation: _navigateBackToChat,
+                      onMap: null,
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Back Button
-                        _MapCircularIconButton(
-                          icon: Icons.arrow_back_ios_new_rounded,
-                          onPressed: _navigateBackToChat,
-                          tooltip: 'Back to Chat',
+                        TopBarButton(
+                          icon: Icons.share_rounded,
+                          onPressed: _shareReportCard,
+                          tooltip: 'Share Weather Report Card',
                         ),
-
-                        // Chat / GIS Map Segmented Toggle
-                        _MapSegmentedToggle(
-                          selectedIndex: _selectedToggleIndex,
-                          onChanged: (index) {
-                            if (index == 0) {
-                              _navigateBackToChat();
-                            } else {
-                              setState(() => _selectedToggleIndex = 1);
-                            }
+                        const SizedBox(width: 6),
+                        TopBarButton(
+                          icon: Icons.article_outlined,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              SlidePageRoute(
+                                page: const NewsScreen(),
+                                direction: SlideDirection.rightToLeft,
+                              ),
+                            );
                           },
-                        ),
-
-                        // Right Action Group: Share Report Card + News
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Feature 3: Share Weather Report Card Button
-                            _MapCircularIconButton(
-                              icon: Icons.share_rounded,
-                              onPressed: _shareReportCard,
-                              tooltip: 'Share Weather Report Card',
-                            ),
-                            const SizedBox(width: 8),
-
-                            // News Button
-                            _MapCircularIconButton(
-                              icon: Icons.article_outlined,
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  SlidePageRoute(
-                                    page: const NewsScreen(),
-                                    direction: SlideDirection.rightToLeft,
-                                  ),
-                                );
-                              },
-                              tooltip: 'Weather Bulletins',
-                            ),
-                          ],
+                          tooltip: 'Weather bulletins',
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 10),
-
-                    // GIS Mode Selector Pill (Clean Map vs Rain Radar vs AQI Heatmap vs Bhuvan GIS)
-                    _buildGisLayerSelector(),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildGisLayerSelector(),
+                  ),
+                ],
               ),
             ),
           ),
@@ -694,157 +675,25 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF00E676) : Colors.transparent,
+          color: isSelected ? WeatherStyle.teal : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 14,
-              color: isSelected ? const Color(0xFF0F172A) : Colors.white70,
-            ),
+            Icon(icon, size: 14, color: isSelected ? Colors.white : Colors.white70),
             const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: Colors.white,
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapCircularIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onPressed;
-  final String? tooltip;
-
-  const _MapCircularIconButton({
-    required this.icon,
-    required this.onPressed,
-    this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(21),
-          onTap: onPressed,
-          child: Center(
-            child: Icon(
-              icon,
-              size: 19,
-              color: const Color(0xFF1C1C1E),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MapSegmentedToggle extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
-
-  const _MapSegmentedToggle({
-    required this.selectedIndex,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 140,
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _MapToggleOption(
-              icon: Icons.chat_bubble_outline_rounded,
-              isSelected: selectedIndex == 0,
-              onTap: () => onChanged(0),
-            ),
-          ),
-          Expanded(
-            child: _MapToggleOption(
-              icon: Icons.landscape_rounded,
-              isSelected: selectedIndex == 1,
-              onTap: () => onChanged(1),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MapToggleOption extends StatelessWidget {
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _MapToggleOption({
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeInOut,
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1C1C1E) : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Center(
-          child: Icon(
-            icon,
-            size: 18,
-            color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
-          ),
         ),
       ),
     );

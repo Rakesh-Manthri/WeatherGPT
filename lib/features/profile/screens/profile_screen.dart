@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/ui/weather_navigation.dart';
+import '../../../core/ui/weather_style.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../../../core/localization/language_picker_sheet.dart';
 import '../../../core/cache/local_chat_store.dart';
@@ -17,9 +18,22 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class ProfileScreenState extends State<ProfileScreen> {
-  final user = SupabaseGuard.currentUserOrNull;
-  List<dynamic> _chatSessions = [];
+  final _filter = TextEditingController();
+  List<({Map<String, dynamic> session, String title})> _chatSessions = [];
+  String _query = '';
   bool _loading = true;
+
+  void _setHistory(List<Map<String, dynamic>> sessions) {
+    _chatSessions = sessions
+        .map((session) => (session: session, title: _title(session)))
+        .toList();
+  }
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
 
   Future<void> refreshHistory() => _fetchHistory();
 
@@ -32,15 +46,18 @@ class ProfileScreenState extends State<ProfileScreen> {
   Future<void> _fetchHistory() async {
     // 1. Immediately display local Hive cache if available
     final cached = LocalChatStore.getCachedSessions();
-    if (cached.isNotEmpty && mounted) {
+    if (mounted &&
+        (cached.isNotEmpty || SupabaseGuard.currentUserOrNull == null)) {
       setState(() {
-        _chatSessions = cached;
+        _setHistory(cached);
         _loading = false;
       });
     }
 
     // 2. Fetch fresh updates from Supabase in the background (if configured)
-    final client = SupabaseGuard.clientOrNull;
+    final client = SupabaseGuard.currentUserOrNull == null
+        ? null
+        : SupabaseGuard.clientOrNull;
     if (client == null) {
       if (mounted) {
         setState(() => _loading = false);
@@ -51,14 +68,16 @@ class ProfileScreenState extends State<ProfileScreen> {
     try {
       final response = await client
           .from('chat_sessions')
-          .select('id, title, is_pinned, created_at, chat_messages(content, role, created_at, weather_data)')
+          .select(
+            'id, title, is_pinned, created_at, chat_messages(content, role, created_at, weather_data)',
+          )
           .order('is_pinned', ascending: false)
           .order('created_at', ascending: false)
           .limit(50);
 
       if (mounted) {
         setState(() {
-          _chatSessions = response;
+          _setHistory(response);
           _loading = false;
         });
         // Cache sessions and messages locally in Hive
@@ -70,7 +89,7 @@ class ProfileScreenState extends State<ProfileScreen> {
         final fallbackCached = LocalChatStore.getCachedSessions();
         if (fallbackCached.isNotEmpty) {
           setState(() {
-            _chatSessions = fallbackCached;
+            _setHistory(fallbackCached);
           });
         }
       }
@@ -86,10 +105,12 @@ class ProfileScreenState extends State<ProfileScreen> {
   Future<void> _togglePin(String sessionId, bool pin) async {
     try {
       await LocalChatStore.updateSessionPin(sessionId, pin);
-      await Supabase.instance.client
-          .from('chat_sessions')
-          .update({'is_pinned': pin})
-          .eq('id', sessionId);
+      if (SupabaseGuard.currentUserOrNull != null) {
+        await SupabaseGuard.clientOrNull
+            ?.from('chat_sessions')
+            .update({'is_pinned': pin})
+            .eq('id', sessionId);
+      }
       await _fetchHistory();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -104,7 +125,11 @@ class ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showRenameDialog(BuildContext context, String sessionId, String currentTitle) {
+  void _showRenameDialog(
+    BuildContext context,
+    String sessionId,
+    String currentTitle,
+  ) {
     final textController = TextEditingController(text: currentTitle);
 
     showDialog(
@@ -131,13 +156,19 @@ class ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF757575))),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF757575)),
+            ),
           ),
           TextButton(
             onPressed: () async {
@@ -146,10 +177,12 @@ class ProfileScreenState extends State<ProfileScreen> {
                 Navigator.pop(ctx);
                 try {
                   await LocalChatStore.updateSessionTitle(sessionId, newTitle);
-                  await Supabase.instance.client
-                      .from('chat_sessions')
-                      .update({'title': newTitle})
-                      .eq('id', sessionId);
+                  if (SupabaseGuard.currentUserOrNull != null) {
+                    await SupabaseGuard.clientOrNull
+                        ?.from('chat_sessions')
+                        .update({'title': newTitle})
+                        .eq('id', sessionId);
+                  }
                   await _fetchHistory();
                 } catch (e) {
                   debugPrint('Error renaming chat: $e');
@@ -186,28 +219,32 @@ class ProfileScreenState extends State<ProfileScreen> {
         ),
         content: const Text(
           'This will permanently delete this conversation and its messages.',
-          style: TextStyle(
-            fontSize: 14,
-            color: Color(0xFF555555),
-          ),
+          style: TextStyle(fontSize: 14, color: Color(0xFF555555)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF757575))),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF757575)),
+            ),
           ),
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
               try {
                 await LocalChatStore.deleteSession(sessionId);
-                await Supabase.instance.client
-                    .from('chat_sessions')
-                    .delete()
-                    .eq('id', sessionId);
+                if (SupabaseGuard.currentUserOrNull != null) {
+                  await SupabaseGuard.clientOrNull
+                      ?.from('chat_sessions')
+                      .delete()
+                      .eq('id', sessionId);
+                }
                 if (mounted) {
                   setState(() {
-                    _chatSessions.removeWhere((s) => s['id'] == sessionId);
+                    _chatSessions.removeWhere(
+                      (entry) => entry.session['id'] == sessionId,
+                    );
                   });
                   messenger.showSnackBar(
                     const SnackBar(
@@ -233,480 +270,330 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showChatOptionsBottomSheet(BuildContext context, Map<String, dynamic> session, String title) {
-    final isPinned = session['is_pinned'] == true;
-    final sessionId = session['id'] as String;
-
-    showModalBottomSheet(
+  void _showChatOptionsBottomSheet(Map<String, dynamic> session, String title) {
+    final pinned = session['is_pinned'] == true;
+    final id = session['id'] as String;
+    showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0E0E0),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      backgroundColor: WeatherStyle.paper,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-
-              // Title preview
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1C1C1E),
-                  ),
-                ),
+            ),
+            const Divider(height: 1, color: WeatherStyle.line),
+            ListTile(
+              leading: Icon(
+                pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
               ),
-              const SizedBox(height: 8),
-              const Divider(height: 1, color: Color(0xFFF0F0F0)),
-              const SizedBox(height: 8),
-
-              // 1. Pin / Unpin
-              ListTile(
-                leading: Icon(
-                  isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                  color: const Color(0xFF1C1C1E),
-                ),
-                title: Text(
-                  isPinned ? 'Unpin chat' : 'Pin chat to top',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF1C1C1E),
-                  ),
-                ),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _togglePin(sessionId, !isPinned);
-                },
-              ),
-
-              // 2. Rename
-              ListTile(
-                leading: const Icon(
-                  Icons.edit_outlined,
-                  color: Color(0xFF1C1C1E),
-                ),
-                title: const Text(
-                  'Rename chat',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF1C1C1E),
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showRenameDialog(context, sessionId, title);
-                },
-              ),
-
-              // 3. Delete
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: Color(0xFFD93025),
-                ),
-                title: const Text(
-                  'Delete chat',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFFD93025),
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _confirmDelete(context, sessionId);
-                },
-              ),
-            ],
-          ),
+              title: Text(pinned ? 'Unpin chat' : 'Pin chat to top'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _togglePin(id, !pinned);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Rename chat'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showRenameDialog(context, id, title);
+              },
+            ),
+            ListTile(
+              textColor: const Color(0xFFB23224),
+              iconColor: const Color(0xFFB23224),
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Delete chat'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _confirmDelete(context, id);
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
+  String _title(Map<String, dynamic> session) {
+    final title = session['title']?.toString().trim() ?? '';
+    if (title.isNotEmpty && title != 'Weather Conversation') return title;
+    for (final message in (session['chat_messages'] as List? ?? [])) {
+      final text = message['content']?.toString().trim() ?? '';
+      if (message['role'] == 'user' && text.isNotEmpty) return text;
+    }
+    // Locally saved chat titles used to default to "Weather Conversation".
+    for (final message in LocalChatStore.getCachedMessages(session['id'])) {
+      if (message.isUser && message.text.trim().isNotEmpty) return message.text;
+    }
+    return 'Weather conversation';
+  }
+
+  Widget _conversation(Map<String, dynamic> session, String title) {
+    final pinned = session['is_pinned'] == true;
+    final created = DateTime.tryParse(
+      session['created_at']?.toString() ?? '',
+    )?.toLocal();
+    void options() => _showChatOptionsBottomSheet(session, title);
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Icon(
+        pinned ? Icons.push_pin_rounded : Icons.chat_bubble_outline_rounded,
+        color: pinned ? WeatherStyle.teal : WeatherStyle.muted,
+        size: 20,
+      ),
+      minLeadingWidth: 20,
+      title: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+      ),
+      subtitle: created == null
+          ? null
+          : Text(
+              MaterialLocalizations.of(context).formatMediumDate(created),
+              style: const TextStyle(fontSize: 13, color: WeatherStyle.muted),
+            ),
+      trailing: IconButton(
+        tooltip: 'Chat options',
+        onPressed: options,
+        icon: const Icon(Icons.more_horiz_rounded, color: WeatherStyle.muted),
+      ),
+      onLongPress: options,
+      onTap: () async {
+        FocusScope.of(context).unfocus();
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatScreen(sessionId: session['id']),
+          ),
+        );
+        if (mounted) _fetchHistory();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final username = user?.userMetadata?['username'] ?? user?.email ?? 'User';
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final user = SupabaseGuard.currentUserOrNull;
+    final username =
+        user?.userMetadata?['username']?.toString() ?? user?.email ?? 'Guest';
+    final sessions = _chatSessions
+        .where((entry) => entry.title.toLowerCase().contains(_query))
+        .toList();
+    return WeatherSection(
+      title: 'Profile',
+      onBack: widget.onBack,
+      action: TopBarButton(
+        icon: Icons.settings_outlined,
+        tooltip: 'Settings',
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          );
+          if (mounted) _fetchHistory();
+        },
+      ),
+      child: RefreshIndicator(
+        onRefresh: _fetchHistory,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           children: [
-            // Top Navigation Bar matching the signature pill style
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Back Button Pill
-                  (widget.onBack != null || Navigator.canPop(context))
-                      ? _ProfileCircularIconButton(
-                          icon: Icons.arrow_back_ios_new_rounded,
-                          onPressed: () {
-                            if (widget.onBack != null) {
-                              widget.onBack!();
-                            } else if (Navigator.canPop(context)) {
-                              Navigator.pop(context);
-                            }
-                          },
-                        )
-                      : const SizedBox(width: 44, height: 44),
-
-                  // Pill Styled Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Text(
-                      'Profile',
-                      style: TextStyle(
-                        fontFamily: 'serif',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1C1C1E),
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ),
-
-                  // Language Button Pill
-                  _ProfileCircularIconButton(
-                    icon: Icons.translate_rounded,
-                    onPressed: () => LanguagePickerSheet.show(context),
-                  ),
-                ],
-              ),
-            ),
-
-            // Top: Username & Avatar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: const Color(0xFFEFEFEF),
-                    child: Text(
-                      username.isNotEmpty ? username[0].toUpperCase() : 'U',
-                      style: const TextStyle(
-                        fontSize: 26,
-                        color: Color(0xFF555555),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    username,
-                    style: const TextStyle(
-                      fontFamily: 'serif',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF555555),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Live Weather Details Card (Tappable to view detailed live telemetry)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 6.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LiveWeatherScreen()),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Live Weather Status',
-                                style: TextStyle(
-                                  color: Color(0xFF999999),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Text(
-                                    'Connected',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF1C1C1E),
-                                    ),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Icon(
-                                    Icons.arrow_forward_ios_rounded,
-                                    size: 14,
-                                    color: Color(0xFF1A73E8),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F7F7),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.cloud_done_outlined,
-                              size: 26,
-                              color: Color(0xFF1A73E8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-          // Chat History Section Header
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.0),
-            child: Text(
-              'Chat History',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF555555),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Chat Pills List
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _chatSessions.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No chat conversations yet',
-                          style: TextStyle(color: Color(0xFF999999)),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                        itemCount: _chatSessions.length,
-                        itemBuilder: (context, index) {
-                          final session = _chatSessions[index];
-                          final messages = (session['chat_messages'] as List<dynamic>?) ?? [];
-                          final isPinned = session['is_pinned'] == true;
-
-                          // Find chat title (custom title or initial user prompt)
-                          String title = (session['title'] as String?)?.trim() ?? '';
-                          if (title.isEmpty) {
-                            for (final m in messages) {
-                              if (m['role'] == 'user' && (m['content'] as String).trim().isNotEmpty) {
-                                title = (m['content'] as String).trim();
-                                break;
-                              }
-                            }
-                          }
-                          if (title.isEmpty) {
-                            title = 'Weather Conversation';
-                          }
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 2),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => ChatScreen(
-                                        sessionId: session['id'] as String?,
-                                      ),
-                                    ),
-                                  );
-                                  _fetchHistory();
-                                },
-                                onLongPress: () {
-                                  _showChatOptionsBottomSheet(context, session, title);
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                  child: Row(
-                                    children: [
-                                      // Subtle pin icon if pinned (no chat bubble icon)
-                                      if (isPinned) ...[
-                                        const Icon(
-                                          Icons.push_pin_rounded,
-                                          size: 16,
-                                          color: Color(0xFF555555),
-                                        ),
-                                        const SizedBox(width: 8),
-                                      ],
-
-                                      // Chat title only (no metadata, not bold even if pinned)
-                                      Expanded(
-                                        child: Text(
-                                          title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 15,
-                                            color: Color(0xFF1C1C1E),
-                                            letterSpacing: -0.2,
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 6),
-                                      const Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 18,
-                                        color: Color(0xFFCCCCCC),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-          ),
-
-          // Settings icon at the bottom
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
+            Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.settings_outlined, size: 26),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    );
-                  },
+                CircleAvatar(
+                  radius: 28,
+                  foregroundColor: WeatherStyle.teal,
+                  backgroundColor: WeatherStyle.soft,
+                  child: user == null || username.isEmpty
+                      ? const Icon(Icons.person_outline_rounded, size: 29)
+                      : Text(username.characters.first.toUpperCase()),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WeatherStyle.title.copyWith(
+                          fontSize: 26,
+                          letterSpacing: -.8,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        user == null
+                            ? 'Chats are saved on this device'
+                            : user.email ?? 'Signed in',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: WeatherStyle.muted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-}
-
-/// Circular Header Navigation Button (Back, Language)
-class _ProfileCircularIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  const _ProfileCircularIconButton({
-    required this.icon,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onPressed,
-          child: Center(
-            child: Icon(
-              icon,
-              size: 20,
-              color: const Color(0xFF1C1C1E),
+            const SizedBox(height: 22),
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: const BorderSide(color: WeatherStyle.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.wb_sunny_outlined,
+                      color: Color(0xFFCE8322),
+                    ),
+                    title: const Text('Live weather'),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: WeatherStyle.muted,
+                    ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LiveWeatherScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: 56,
+                    endIndent: 16,
+                    color: WeatherStyle.line,
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.translate_rounded,
+                      color: WeatherStyle.teal,
+                    ),
+                    title: const Text('Language'),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: WeatherStyle.muted,
+                    ),
+                    onTap: () => LanguagePickerSheet.show(context),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 28),
+            Text(
+              'Chat history',
+              style: WeatherStyle.title.copyWith(
+                fontSize: 26,
+                letterSpacing: -.9,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (_loading)
+              const Center(child: CircularProgressIndicator.adaptive())
+            else if (_chatSessions.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Column(
+                  children: [
+                    WeatherMark(size: 42),
+                    SizedBox(height: 16),
+                    Text(
+                      'Your saved conversations will appear here.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: WeatherStyle.muted),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              TextField(
+                controller: _filter,
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
+                decoration: InputDecoration(
+                  hintText: 'Search conversations',
+                  hintStyle: const TextStyle(color: WeatherStyle.muted),
+                  filled: true,
+                  fillColor: const Color(0xFFEFEFEB),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: WeatherStyle.muted,
+                  ),
+                  suffixIcon: _filter.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _filter.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                ),
+              ),
+              if (sessions.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 32),
+                  child: Text(
+                    'No matching conversations',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              for (final pinned in [true, false])
+                if (sessions.any(
+                  (entry) => (entry.session['is_pinned'] == true) == pinned,
+                )) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 22, 0, 4),
+                    child: Text(
+                      pinned ? 'Pinned' : 'Recent',
+                      style: const TextStyle(
+                        color: WeatherStyle.teal,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  for (final (:session, :title) in sessions)
+                    if ((session['is_pinned'] == true) == pinned)
+                      _conversation(session, title),
+                ],
+            ],
+          ],
         ),
       ),
     );

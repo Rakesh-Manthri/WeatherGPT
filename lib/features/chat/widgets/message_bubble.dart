@@ -5,7 +5,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../models/chat_message.dart';
 import 'panchangam_weather_card.dart';
 import 'weather_card_bubble.dart';
-import 'chat_style.dart';
+import '../../../core/ui/weather_style.dart';
 import 'weather_map_bubble.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -210,7 +210,7 @@ class MessageBubble extends StatelessWidget {
               ? Text(
                   message.text,
                   style: const TextStyle(
-                    color: ChatStyle.ink,
+                    color: WeatherStyle.ink,
                     fontSize: 16,
                     height: 1.45,
                   ),
@@ -408,7 +408,7 @@ class _BubbleActionButton extends StatelessWidget {
       onPressed: onTap,
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        foregroundColor: isActive ? ChatStyle.teal : ChatStyle.muted,
+        foregroundColor: isActive ? WeatherStyle.teal : WeatherStyle.muted,
         textStyle: const TextStyle(
           fontFamily: 'DM Sans',
           fontSize: 13,

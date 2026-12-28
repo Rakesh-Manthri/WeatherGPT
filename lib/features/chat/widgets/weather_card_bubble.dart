@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
-import 'chat_style.dart';
+import '../../../core/ui/weather_style.dart';
 import 'weather_map_bubble.dart';
 import '../services/weather_share_service.dart';
 import '../../weather/screens/live_weather_screen.dart';
@@ -32,7 +32,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
         day
             ? (CupertinoIcons.cloud_sun_fill, const Color(0xFFE9A12B))
             : (CupertinoIcons.cloud_moon_fill, const Color(0xFF6577A6)),
-      45 || 48 => (CupertinoIcons.cloud_fog_fill, ChatStyle.muted),
+      45 || 48 => (CupertinoIcons.cloud_fog_fill, WeatherStyle.muted),
       71 ||
       73 ||
       75 ||
@@ -116,7 +116,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                 children: [
                   const Icon(
                     Icons.location_on_outlined,
-                    color: ChatStyle.teal,
+                    color: WeatherStyle.teal,
                     size: 18,
                   ),
                   const SizedBox(width: 5),
@@ -135,14 +135,14 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                     'Details',
                     style: TextStyle(
                       fontSize: 13,
-                      color: ChatStyle.teal,
+                      color: WeatherStyle.teal,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: ChatStyle.teal,
+                    color: WeatherStyle.teal,
                   ),
                 ],
               ),
@@ -183,7 +183,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                         Text(
                           details.join('  ·  '),
                           style: const TextStyle(
-                            color: ChatStyle.muted,
+                            color: WeatherStyle.muted,
                             fontSize: 13,
                           ),
                         ),
@@ -208,7 +208,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                         horizontal: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: i == 0 ? ChatStyle.soft : null,
+                        color: i == 0 ? WeatherStyle.soft : null,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
@@ -218,7 +218,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: i == 0 ? ChatStyle.teal : ChatStyle.muted,
+                              color: i == 0 ? WeatherStyle.teal : WeatherStyle.muted,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -265,7 +265,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
             ),
           const Divider(
             height: 20,
-            color: ChatStyle.line,
+            color: WeatherStyle.line,
             indent: 14,
             endIndent: 14,
           ),
@@ -277,7 +277,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
               children: [
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: ChatStyle.teal,
+                    foregroundColor: WeatherStyle.teal,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     textStyle: const TextStyle(
                       fontFamily: 'DM Sans',
@@ -333,7 +333,7 @@ class _WeatherCardBubbleState extends State<WeatherCardBubble> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: ChatStyle.teal, size: 16),
+        Icon(icon, color: WeatherStyle.teal, size: 16),
         const SizedBox(width: 4),
         Flexible(
           child: Text(

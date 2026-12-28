@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-abstract final class ChatStyle {
+abstract final class WeatherStyle {
   static const paper = Color(0xFFFAFAF7);
   static const ink = Color(0xFF202522);
   static const muted = Color(0xFF646B68);
@@ -53,7 +53,7 @@ class _HorizonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 64);
     final pen = Paint()
-      ..color = ChatStyle.teal
+      ..color = WeatherStyle.teal
       ..style = PaintingStyle.stroke
       ..strokeWidth = size.width < 36 ? 4 : 3
       ..strokeCap = StrokeCap.round;
