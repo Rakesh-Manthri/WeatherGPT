@@ -37,6 +37,7 @@ dependencies:
   flutter_dotenv: ^6.0.1
   supabase_flutter: ^2.17.2
   dio: ^5.11.1
+  url_launcher: ^6.3.2
   mappls_gl: ^2.0.7
   geolocator: ^14.0.3
   speech_to_text: ^7.4.0

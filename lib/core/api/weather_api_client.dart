@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../ai/offline_edge_ai_service.dart';
 import '../cache/offline_weather_cache.dart';
 import '../localization/locale_service.dart';
+import 'weather_news_feed.dart';
 
 class ChatCompletionResult {
   final String reply;
@@ -44,19 +46,20 @@ class ChatCompletionResult {
 }
 
 class WeatherApiClient {
-  /// Dynamic list of candidate backend URLs (Production Render first, then local/emulator fallbacks)
-  List<String> get _candidateUrls {
-    final urls = <String>[];
-
-    // Priority 1: Production Render URL or custom BACKEND_URL from .env
-    final envBackend = dotenv.isInitialized
-        ? (dotenv.env['BACKEND_URL'] ?? dotenv.env['RENDER_URL'])
-        : null;
-    if (envBackend != null && envBackend.trim().isNotEmpty) {
-      final trimmed = envBackend.trim().replaceAll(RegExp(r'/+$'), '');
-      final apiBase = trimmed.endsWith('/api') ? trimmed : '$trimmed/api';
-      urls.add(apiBase);
+  String? get _configuredBaseUrl {
+    if (!dotenv.isInitialized) return null;
+    for (final key in ['BACKEND_URL', 'RENDER_URL']) {
+      final value = dotenv.env[key]?.trim().replaceAll(RegExp(r'/+$'), '');
+      if (value != null && value.isNotEmpty) {
+        return value.endsWith('/api') ? value : '$value/api';
+      }
     }
+    return null;
+  }
+
+  List<String> get _candidateUrls {
+    final configured = _configuredBaseUrl;
+    final urls = <String>[?configured];
 
     // Priority 2: Local Wi-Fi network IPs, Android Emulator, and Localhost
     urls.addAll([
@@ -303,48 +306,40 @@ class WeatherApiClient {
     return res.reply;
   }
 
-  /// Fetches real-time AI curated weather news with citations and semantic deduplication
-  Future<List<Map<String, dynamic>>> getWeatherNews({
-    String? category,
-    String? source,
+  /// News is public. Never forward a Supabase token or probe LAN hosts for it.
+  Future<WeatherNewsFeed?> getWeatherNews({
+    String category = 'ALL',
+    String source = 'ALL',
     int limit = 15,
   }) async {
-    final cat = category ?? 'ALL';
-    final src = source ?? 'ALL';
-
-    if (forceOfflineMode) {
-      return _getFallbackNews(category: cat, source: src);
-    }
-
-    for (final baseUrl in _candidateUrls) {
+    if (forceOfflineMode) return null;
+    final configured = _configuredBaseUrl;
+    final servers = [
+      if (configured != null) configured
+      else if (kDebugMode) ...['http://10.0.2.2:8000/api', 'http://127.0.0.1:8000/api'],
+    ];
+    for (final baseUrl in servers) {
+      final dio = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 4),
+        receiveTimeout: const Duration(seconds: 8),
+      ));
       try {
-        final isRender = baseUrl.contains('onrender.com');
-        final dio = _createDio(
-          baseUrl,
-          timeoutSeconds: isRender ? 5 : 3,
-          receiveTimeoutSeconds: 8,
+        final response = await dio.get(
+          '$baseUrl/news/weather',
+          queryParameters: {
+            'category': category.trim().toUpperCase(),
+            'source': source.trim().toUpperCase(),
+            'limit': limit.clamp(1, 50),
+          },
         );
-        final queryParams = <String, dynamic>{'category': cat, 'limit': limit};
-        if (src != 'ALL') {
-          queryParams['source'] = src;
-        }
-        final res = await dio.get(
-          '/news/weather',
-          queryParameters: queryParams,
-        );
-        if (res.statusCode == 200 && res.data != null) {
-          final articles = res.data['articles'] as List?;
-          if (articles != null) {
-            return articles.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-          }
-        }
-      } catch (_) {
-        // Try next candidate
+        return WeatherNewsFeed.parse(response.data);
+      } on DioException {
+        // A failed refresh must leave saved bulletins intact.
+      } finally {
+        dio.close();
       }
     }
-
-    // Offline / Network Fallback News
-    return _getFallbackNews(category: cat, source: src);
+    return null;
   }
 
   /// Fetches verified disaster alerts signed cryptographically by WeatherGPT Authority
@@ -380,96 +375,6 @@ class WeatherApiClient {
       }
     }
     return [];
-  }
-
-  List<Map<String, dynamic>> _getFallbackNews({String? category, String? source}) {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final allFallback = [
-      {
-        'id': 'NEWS-OFFLINE-001',
-        'title': 'IMD Issues Cyclone Alert for Coastal Andhra & Odisha as Bay Depression Deepens',
-        'summary':
-            'The India Meteorological Department reports deep depression over west-central Bay of Bengal. Gale winds up to 80-100 km/h with squalls anticipated.',
-        'source': 'India Meteorological Department (IMD)',
-        'source_url': 'https://mausam.imd.gov.in',
-        'category': 'CYCLONE',
-        'severity': 'CRITICAL',
-        'region': 'Coastal Andhra & Odisha',
-        'source_type': 'GOVERNMENT',
-        'published_at': now - 7200,
-        'verified': true,
-        'citations': ['IMD National Bulletin', 'RSMC Tropical Cyclones New Delhi'],
-      },
-      {
-        'id': 'NEWS-OFFLINE-002',
-        'title': 'Krishi Vigyan Kendra Issues Sowing Advisory for Rainfed Kharif Pulses',
-        'summary':
-            'Agricultural scientists advise farmers in Deccan semi-arid tracts to complete seed treatment with bio-fertilizers and utilize current favorable soil moisture.',
-        'source': 'ICAR - CRIDA Agromet',
-        'source_url': 'https://crida.icar.gov.in',
-        'category': 'AGRICULTURE',
-        'severity': 'INFO',
-        'region': 'Deccan Plateau',
-        'source_type': 'SCIENCE',
-        'published_at': now - 14400,
-        'verified': true,
-        'citations': ['ICAR Agromet Advisory Bulletin', 'District Agromet Unit'],
-      },
-      {
-        'id': 'NEWS-OFFLINE-003',
-        'title': 'NDMA Deploys Disaster Response Teams Ahead of Inundation Watch',
-        'summary':
-            'National Disaster Management Authority issues emergency preparedness guidelines for districts along major river basins.',
-        'source': 'NDMA India',
-        'source_url': 'https://ndma.gov.in',
-        'category': 'ALERTS',
-        'severity': 'WARNING',
-        'region': 'Krishna & Godavari Basins',
-        'source_type': 'GOVERNMENT',
-        'published_at': now - 21600,
-        'verified': true,
-        'citations': ['NDMA Operations Division'],
-      },
-      {
-        'id': 'NEWS-OFFLINE-004',
-        'title': 'BBC Climate Watch: Global Atmospheric Rivers Trigger Seasonal Anomalies',
-        'summary':
-            'Meteorologists track persistent atmospheric moisture corridors spanning the Indian Ocean and South Asian basin.',
-        'source': 'BBC Weather & Climate',
-        'source_url': 'https://bbc.com/weather',
-        'category': 'CLIMATE',
-        'severity': 'INFO',
-        'region': 'Global / South Asia',
-        'source_type': 'GLOBAL',
-        'published_at': now - 18000,
-        'verified': true,
-        'citations': ['BBC World Weather Centre', 'WMO Climate Desk'],
-      },
-      {
-        'id': 'NEWS-OFFLINE-005',
-        'title': 'Urban Heat Island Anomaly Monitored: Hyderabad Ridge Records 3.4°C Gradient',
-        'summary':
-            'Satellite thermal infrared observations confirm significant daytime surface temperature divergence between dense built-up corridors and lake greenbelts.',
-        'source': 'National Remote Sensing Centre (NRSC / ISRO)',
-        'source_url': 'https://nrsc.gov.in',
-        'category': 'CLIMATE',
-        'severity': 'INFO',
-        'region': 'Hyderabad Metropolitan Area',
-        'source_type': 'SCIENCE',
-        'published_at': now - 28800,
-        'verified': true,
-        'citations': ['ISRO Landsat-9 TIRS Reanalysis', 'Bhuvan Geoportal'],
-      },
-    ];
-
-    var filtered = allFallback;
-    if (category != null && category.toUpperCase() != 'ALL') {
-      filtered = filtered.where((n) => n['category'] == category.toUpperCase()).toList();
-    }
-    if (source != null && source.toUpperCase() != 'ALL') {
-      filtered = filtered.where((n) => (n['source_type'] as String?)?.toUpperCase() == source.toUpperCase()).toList();
-    }
-    return filtered;
   }
 
   /// Fetches spatial AQI dispersion grid for GIS heatmap overlay (F9)
