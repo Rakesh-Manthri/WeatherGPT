@@ -30,11 +30,13 @@ import Scenery from './Scenery'
 import './styles.css'
 import './motion.css'
 import AppTour from './AppTour'
+import { LogoGallery, WeatherLogo } from './WeatherLogo'
 
 const scenes = [
   {
     place: 'Coorg, Karnataka',
     weather: 'Partly cloudy',
+    logo: 'Partly cloudy',
     temp: 24,
     Icon: CloudSun,
     image: 'sunset',
@@ -45,6 +47,7 @@ const scenes = [
   {
     place: 'Munnar, Kerala',
     weather: 'Heavy rain',
+    logo: 'Rainy',
     temp: 18,
     Icon: CloudRain,
     image: 'monsoon',
@@ -55,6 +58,7 @@ const scenes = [
   {
     place: 'Pangong, Ladakh',
     weather: 'Clear sky',
+    logo: 'Clear night',
     temp: 6,
     Icon: MoonStar,
     image: 'night',
@@ -127,15 +131,10 @@ const questions = [
   ],
 ]
 
-function Brand() {
+function Brand({ condition }) {
   return (
     <a href="#home" className="brand" aria-label="WeatherGPT home">
-      <svg width="43" height="38" viewBox="0 0 64 54" fill="none" stroke="currentColor"
-        strokeWidth="3.5" strokeLinecap="round" aria-hidden="true">
-        <path d="M17 30a15 15 0 0 1 30 0" />
-        <path d="M5 30h6m-4-10 6 2M13 11l5 5m4-11 2 6m8-8v6m10-4-2 6m11 0-5 5m11 4-6 2m8 8h-6" />
-        <path d="M3 37c23-7 35 7 58 0M9 44c18-7 29 7 46 0M15 51c12-6 22 6 34 0" />
-      </svg>
+      <WeatherLogo condition={condition} animate={!!condition} />
       WeatherGPT
     </a>
   )
@@ -149,7 +148,7 @@ function GithubIcon() {
   )
 }
 
-function Header() {
+function Header({ condition }) {
   const [open, setOpen] = useState(false)
   return (
     <header
@@ -157,7 +156,7 @@ function Header() {
         if (e.key === 'Escape') setOpen(false)
       }}
     >
-      <Brand />
+      <Brand condition={condition} />
       <button
         className="menu-button circle"
         aria-label="Toggle navigation"
@@ -208,7 +207,7 @@ function Hero({ release }) {
     <section className={paused ? 'hero paused' : 'hero'} id="home">
       <Scenery scenes={scenes} index={index} />
       <div className="container hero-inner">
-        <Header />
+        <Header condition={scenes[index].logo} />
         <div className="hero-copy">
           <a href="#releases" className="version glass">
             <span className="dot" />
@@ -396,6 +395,7 @@ function App() {
       </main>
       <footer className="container">
         <Brand />
+        <LogoGallery />
         <span>
           Built by <a href="https://github.com/Rakesh-Manthri">Rakesh Manthri</a>
         </span>

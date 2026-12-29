@@ -1,7 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#103445"/>
-  <g transform="translate(5 9) scale(.84)" stroke-linecap="round" stroke-width="4">
-    <path stroke="#ffe0ba" d="M17 30a15 15 0 0 1 30 0M5 30h6m-4-10 6 2M13 11l5 5m4-11 2 6m8-8v6m10-4-2 6m11 0-5 5m11 4-6 2m8 8h-6"/>
-    <path stroke="white" d="M3 37c23-7 35 7 58 0M9 44c18-7 29 7 46 0M15 51c12-6 22 6 34 0"/>
-  </g>
+<svg viewBox="0 0 1280 1280" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sky" x2="0" y2="1">
+<stop stop-color="#0874D4">
+</stop>
+<stop offset="1" stop-color="#0CCDE4">
+</stop>
+</linearGradient>
+<linearGradient id="cloud" x2=".05" y2="1.035">
+<stop stop-color="#FFFFFF">
+</stop>
+<stop offset=".63" stop-color="#E2F1F9">
+</stop>
+<stop offset=".90" stop-color="#B9D9E8">
+</stop>
+<stop offset="1" stop-color="#E2F1F9">
+</stop>
+</linearGradient>
+<linearGradient id="rim" x2="0" y2="1">
+<stop stop-color="#FFFFFF">
+</stop>
+<stop offset=".45" stop-color="#FFFFFF" stop-opacity=".9">
+</stop>
+<stop offset=".76" stop-color="#E2F1F9" stop-opacity="0">
+</stop>
+</linearGradient>
+<radialGradient id="sun" fx=".36" fy=".32">
+<stop stop-color="#FFF8A2">
+</stop>
+<stop offset=".55" stop-color="#FFE36B">
+</stop>
+<stop offset=".96" stop-color="#FFB542">
+</stop>
+<stop offset="1" stop-color="#FFDB87">
+</stop>
+</radialGradient>
+<radialGradient id="FFFFFF">
+<stop stop-color="#FFFFFF">
+</stop>
+<stop offset=".5" stop-color="#FFFFFF" stop-opacity=".72">
+</stop>
+<stop offset="1" stop-color="#FFFFFF" stop-opacity="0">
+</stop>
+</radialGradient>
+<radialGradient id="B9D9E8">
+<stop stop-color="#B9D9E8">
+</stop>
+<stop offset=".5" stop-color="#B9D9E8" stop-opacity=".72">
+</stop>
+<stop offset="1" stop-color="#B9D9E8" stop-opacity="0">
+</stop>
+</radialGradient>
+<radialGradient id="FFE3A9">
+<stop stop-color="#FFE3A9">
+</stop>
+<stop offset=".5" stop-color="#FFE3A9" stop-opacity=".72">
+</stop>
+<stop offset="1" stop-color="#FFE3A9" stop-opacity="0">
+</stop>
+</radialGradient>
+<radialGradient id="FFF1AB">
+<stop stop-color="#FFF1AB">
+</stop>
+<stop offset=".5" stop-color="#FFF1AB" stop-opacity=".72">
+</stop>
+<stop offset="1" stop-color="#FFF1AB" stop-opacity="0">
+</stop>
+</radialGradient>
+<filter id="blur" x="-50%" y="-100%" width="200%" height="300%">
+<feGaussianBlur stdDeviation="30">
+</feGaussianBlur>
+</filter>
+<clipPath id="mask">
+<path d="M466 960C373 960 299 884 299 790C299 710 355 644 427 625C430 503 527 406 652 406C750 406 833 471 863 560C992 529 1110 628 1110 758C1110 872 1020 960 907 960Z">
+</path>
+</clipPath>
+<clipPath id="tile">
+<rect width="1280" height="1280" rx="300">
+</rect>
+</clipPath>
+</defs>
+<g clip-path="url(#tile)">
+<rect width="1280" height="1280" fill="url(#sky)">
+</rect>
+<g transform="translate(426 534)">
+<circle class="halo" r="392" fill="url(#FFF1AB)" opacity=".68">
+</circle>
+<circle r="235" fill="url(#sun)">
+</circle>
+</g>
+<g class="floating">
+<path transform="translate(8 45)" d="M466 960C373 960 299 884 299 790C299 710 355 644 427 625C430 503 527 406 652 406C750 406 833 471 863 560C992 529 1110 628 1110 758C1110 872 1020 960 907 960Z" fill="#162C55" opacity=".23" filter="url(#blur)">
+</path>
+<g clip-path="url(#mask)">
+<path d="M466 960C373 960 299 884 299 790C299 710 355 644 427 625C430 503 527 406 652 406C750 406 833 471 863 560C992 529 1110 628 1110 758C1110 872 1020 960 907 960Z" fill="url(#cloud)">
+</path>
+<circle cx="582" cy="547" r="245" fill="url(#FFFFFF)">
+</circle>
+<circle cx="779" cy="667" r="227" fill="url(#B9D9E8)" opacity=".36">
+</circle>
+<circle cx="454" cy="556" r="285" fill="url(#FFE3A9)" opacity=".65">
+</circle>
+<circle cx="410" cy="767" r="160" fill="url(#FFFFFF)" opacity=".55">
+</circle>
+<path d="M510 820C525 774 560 747 608 753C609 681 690 616 773 641C790 599 828 569 863 560L1200 450V1010H470Z" fill="url(#rim)">
+</path>
+<path d="M466 960C373 960 299 884 299 790C299 710 355 644 427 625C430 503 527 406 652 406C750 406 833 471 863 560C992 529 1110 628 1110 758C1110 872 1020 960 907 960Z" stroke="white" stroke-width="42" opacity=".55" filter="url(#blur)" fill="none">
+</path>
+</g>
+</g>
+</g>
 </svg>

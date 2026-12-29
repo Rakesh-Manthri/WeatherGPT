@@ -30,3 +30,11 @@ Use `website` as the hosting project's root, `npm ci && npm run build` as the bu
 The homepage links to `#app`. Visitors can choose a screen, swipe across the preview, open an enlarged screenshot or use the arrow keys. Escape closes the viewer. The six screenshots show sample data and may preview changes made after the GitHub release.
 
 The site builds independently from its own directory. When refreshing screenshots, copy the corresponding Flutter captures from `docs/screenshots` in the repository root to `website/public/app-<name>.png`. Keep the screen labels and descriptions in `src/AppTour.jsx` in sync.
+
+## Weather logos
+
+The header logo follows the sample forecast in the hero. Use **Explore logos** in the footer to view all twelve conditions, inspect a palette or pause the selected animation. The gallery and header respect reduced motion. This feature runs entirely on the website and requests no location data.
+
+`src/WeatherLogo.jsx` defines the palettes, shared cloud contours and weather layers. `src/logo.css` controls the motion. The favicon uses the partly cloudy variant. The Android launcher stays unchanged.
+
+![Twelve WeatherGPT logo variants](../docs/screenshots/weather-logos.png)
