@@ -64,7 +64,7 @@ void main() {
           await tester.pumpAndSettle();
         } else if (destination == 'Weather bulletins') {
           expect(find.byType(NewsScreen), findsOneWidget);
-          expect(find.text('Offline · Sample bulletins only'), findsOneWidget);
+          expect(find.text('No bulletins available offline'), findsOneWidget);
         }
         await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
         await tester.pumpAndSettle();

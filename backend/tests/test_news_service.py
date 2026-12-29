@@ -1,123 +1,187 @@
-"""
-WeatherGPT — Phase 5.2 / F9-11 Real-Time Weather News Engine Unit Tests
-"""
+"""Exercise the HTTP and parsing paths without network access or production keys."""
 
+import asyncio
 import unittest
+from unittest.mock import patch
+
+import httpx
 from fastapi.testclient import TestClient
+
 from backend.app.main import app
-from backend.app.services.news_service import weather_news_service, WeatherNewsService
+from backend.app.services import news_service as news
+
+
+def rss(title="Heavy rain in Hyderabad", url="https://example.org/rain"):
+    return f"""<rss><channel><item>
+    <title>{title}</title><link>{url}</link>
+    <description><![CDATA[<b>Rain</b> &amp; wind]]></description>
+    <pubDate>Thu, 02 Jan 2025 10:30:00 +0530</pubDate>
+    </item></channel></rss>"""
 
 
 class TestWeatherNewsEngine(unittest.TestCase):
     def setUp(self):
+        self.calls = []
+        self.feeds = {
+            "bbc": rss("Monsoon advances across India"),
+            "timesofindia": rss("Monsoon advances across India", "https://example.org/duplicate"),
+            "gdacs": rss("Flood warning issued", "https://example.org/flood"),
+            "sciencedaily": rss("Drought affects rice crops", "https://example.org/crops"),
+        }
+
+        def handler(request):
+            self.calls.append(request)
+            for name, body in self.feeds.items():
+                if name in request.url.host:
+                    return httpx.Response(200, text=body)
+            raise httpx.ReadTimeout("offline")
+
+        with (
+            patch.object(news.settings, "NEWS_API_KEY", ""),
+            patch.object(news.settings, "GNEWS_API_KEY", ""),
+        ):
+            self.service = news.WeatherNewsService(transport=httpx.MockTransport(handler))
         self.client = TestClient(app)
-        weather_news_service.clear_cache()
+        mock = patch("backend.app.routers.news.weather_news_service", self.service)
+        mock.start()
+        self.addCleanup(mock.stop)
 
-    def test_news_retrieval_and_semantic_deduplication(self):
-        items = weather_news_service.get_weather_news(limit=20)
-        self.assertGreater(len(items), 0)
+    def fetch(self, **filters):
+        return self.client.get("/api/news/weather", params=filters)
 
-        # Check deduplication: raw stream has a duplicate cyclone item
-        titles = [i["title"] for i in items]
-        cyclone_articles = [t for t in titles if "Bay" in t and "Cyclone" in t]
-        # Only 1 deduplicated cyclone article should exist
-        self.assertEqual(len(cyclone_articles), 1)
+    def test_deduplication_preserves_citations_and_filtered_results(self):
+        response = self.fetch()
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "live")
+        self.assertEqual(data["total"], 3)
+        item = next(i for i in data["articles"] if i["category"] == "MONSOON")
+        self.assertEqual(item["citations"], ["BBC Science & Environment", "Times of India"])
+        self.assertEqual(item["summary"], "Rain & wind")
+        self.assertEqual(item["published_at"], 1735794000)
+        self.assertFalse(item["verified"])
+        self.assertEqual(item["id"], self.fetch(category=" monsoon ").json()["articles"][0]["id"])
+        self.assertEqual(self.fetch(limit=1).json()["total"], 1)
+        self.assertEqual(len(self.calls), 4)
 
-        # Verify merged citations
-        cyc_item = next(i for i in items if "Bay" in i["title"] and "Cyclone" in i["title"])
-        self.assertIn("Regional Bureau Wire", cyc_item["citations"])
-        self.assertIn("IMD National Bulletin No. 14", cyc_item["citations"])
+    def test_filter_before_merge(self):
+        self.feeds["bbc"] = self.feeds["gdacs"]
+        self.assertEqual(self.fetch().json()["articles"][0]["source_type"], "GOVERNMENT")
+        result = self.fetch(source="global", category="alerts").json()
+        self.assertEqual(result["source"], "GLOBAL")
+        self.assertEqual(result["articles"][0]["citations"], ["BBC Science & Environment"])
+        self.assertEqual(self.fetch(category="AGRICULTURE", source="science").json()["total"], 1)
+        self.assertEqual(self.fetch(category="CYCLONE").json()["total"], 0)
 
-    def test_category_filtering(self):
-        agri_items = weather_news_service.get_weather_news(category="AGRICULTURE")
-        self.assertGreater(len(agri_items), 0)
-        for item in agri_items:
-            self.assertEqual(item["category"], "AGRICULTURE")
+    def test_filters_and_paths(self):
+        for params in [{"category": "bogus"}, {"source": "bad"}, {"limit": 0}, {"limit": 51}]:
+            self.assertEqual(self.fetch(**params).status_code, 422)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.client.get("/api/news").json()["total"], 3)
+        categories = self.client.get("/api/news/categories").json()["categories"]
+        self.assertEqual(set(news.CATEGORIES), {c["id"] for c in categories})
+        sources = self.client.get("/api/news/sources").json()["sources"]
+        self.assertEqual({s["type"] for s in sources}, news.SOURCE_TYPES - {"ALL"})
+        self.assertTrue(all(s["status"] == "ACTIVE" for s in sources))
 
-        alert_items = weather_news_service.get_weather_news(category="ALERTS")
-        self.assertGreater(len(alert_items), 0)
-        for item in alert_items:
-            self.assertEqual(item["category"], "ALERTS")
+    def test_partial_failure_recovers_and_rejects_bad_feeds(self):
+        self.feeds.update(
+            bbc="<html>oops</html>",
+            timesofindia=rss(url="javascript:alert(1)"),
+            gdacs='<!DOCTYPE rss [<!ENTITY x "bad">]><rss>&x;</rss>',
+        )
+        data = self.fetch().json()
+        self.assertEqual(data["status"], "partial")
+        self.assertEqual(data["total"], 1)
+        self.assertEqual(self.fetch(source="global").status_code, 503)
+        self.assertEqual(len(self.calls), 4)
+        self.service.clear_cache()
+        self.feeds["timesofindia"] = rss()
+        self.assertEqual(self.fetch(source="global").json()["total"], 1)
 
-    def test_source_type_filtering(self):
-        # Government sources only
-        govt_items = weather_news_service.get_weather_news(source_type="GOVERNMENT")
-        self.assertGreater(len(govt_items), 0)
-        for item in govt_items:
-            self.assertEqual(item["source_type"], "GOVERNMENT")
+    def test_malformed_encoding_and_no_results_are_different(self):
+        self.feeds["bbc"] = '<?xml version="1.0" encoding="unknown-encoding"?>' + rss()
+        self.feeds["timesofindia"] = (
+            rss("Regional sports roundup").replace("Rain", "Runs").replace("wind", "wickets")
+        )
+        result = self.fetch(source="GLOBAL")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["status"], "partial")
+        self.assertEqual(result.json()["articles"], [])
+        statuses = {row["id"]: row["status"] for row in self.service.get_news_sources()}
+        self.assertEqual(statuses["BBC"], "UNAVAILABLE")
+        self.assertEqual(statuses["TOI"], "ACTIVE")
+        self.assertEqual(statuses["GDACS"], "UNTESTED")
 
-        # Global media sources only
-        global_items = weather_news_service.get_weather_news(source_type="GLOBAL")
-        self.assertGreater(len(global_items), 0)
-        for item in global_items:
-            self.assertEqual(item["source_type"], "GLOBAL")
+    def test_expired_cache_and_outage(self):
+        with patch.object(news.time, "time", return_value=1800000000) as clock:
+            result = self.fetch().json()
+            self.feeds.clear()
+            clock.return_value += 601
+            stale = self.fetch().json()
+            self.assertEqual(stale["status"], "stale")
+            self.assertEqual(stale["fetched_at"], result["fetched_at"])
+            self.assertEqual(stale["articles"], result["articles"])
+            clock.return_value += self.service.STALE_SECONDS
+            response = self.fetch()
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.headers["Retry-After"], "60")
 
-        # Science sources only
-        science_items = weather_news_service.get_weather_news(source_type="SCIENCE")
-        self.assertGreater(len(science_items), 0)
-        for item in science_items:
-            self.assertEqual(item["source_type"], "SCIENCE")
+    def test_atom_date_order_and_topic_filter(self):
+        self.feeds["bbc"] = """<feed xmlns="http://www.w3.org/2005/Atom">
+        <entry><title>Cyclone in the Bay of Bengal</title><link href="https://example.org/bob"/>
+        <updated>2025-01-03T20:00:00Z</updated></entry>
+        <entry><title>Sports fixtures</title><link href="https://example.org/sport"/>
+        <updated>2025-01-04T20:00:00Z</updated></entry></feed>"""
+        data = self.fetch().json()
+        self.assertEqual(data["articles"][0]["category"], "CYCLONE")
+        self.assertEqual(data["total"], 4)
+        self.assertEqual(self.fetch(limit=1).json()["articles"][0]["id"], data["articles"][0]["id"])
+
+    def test_optional_api_providers(self):
+        def handler(request):
+            self.assertEqual(request.headers["X-Api-Key"], "test-key")
+            self.assertNotIn("test-key", str(request.url))
+            self.calls.append(request)
+            return httpx.Response(
+                200,
+                json={
+                    "articles": [
+                        {
+                            "title": "Monsoon forecast",
+                            "url": "https://example.org/article",
+                            "source": {"name": "Wire"},
+                            "publishedAt": "2025-01-01T01:00:00Z",
+                        }
+                    ]
+                },
+            )
+
+        with (
+            patch.object(news.settings, "NEWS_API_KEY", "test-key"),
+            patch.object(news.settings, "GNEWS_API_KEY", "test-key"),
+        ):
+            service = news.WeatherNewsService(transport=httpx.MockTransport(handler))
+        service._sources = [p for p in service._sources if p.key]
+        result = asyncio.run(service.get_weather_news())
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(result["articles"][0]["source"], "Wire")
+        self.assertNotIn("test-key", str(service.get_news_sources()))
+
+    def test_concurrent_requests_and_oversized_response(self):
+        self.feeds["bbc"] = "x" * (self.service.MAX_BYTES + 1)
+
+        async def parallel():
+            return await asyncio.gather(*(self.service.get_weather_news(limit=i) for i in range(1, 6)))
+
+        result = asyncio.run(parallel())
+        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(result[0]["status"], "partial")
 
     def test_jaccard_similarity_calculation(self):
-        t1 = "IMD Issues Cyclone Alert for Coastal Andhra"
-        t2 = "Depression in Bay: Cyclone Alert for Coastal Andhra Coast"
-        sim = WeatherNewsService.calculate_similarity(t1, t2)
-        self.assertGreater(sim, 0.40)
-
-        t3 = "Krishi Vigyan Kendra Issues Sowing Advisory for Kharif"
-        sim_diff = WeatherNewsService.calculate_similarity(t1, t3)
-        self.assertLess(sim_diff, 0.15)
-
-    def test_news_api_endpoint(self):
-        res = self.client.get("/api/news/weather?category=ALL&limit=5")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertIn("articles", data)
-        self.assertGreater(data["total"], 0)
-        first = data["articles"][0]
-        self.assertIn("title", first)
-        self.assertIn("source", first)
-        self.assertIn("citations", first)
-        self.assertIn("source_type", first)
-
-    def test_news_api_endpoint_with_source_filter(self):
-        res = self.client.get("/api/news/weather?source=GLOBAL&limit=10")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertEqual(data["source"], "GLOBAL")
-        self.assertGreater(data["total"], 0)
-        for art in data["articles"]:
-            self.assertEqual(art["source_type"], "GLOBAL")
-
-    def test_news_categories_endpoint(self):
-        res = self.client.get("/api/news/categories")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertIn("categories", data)
-        cat_ids = [c["id"] for c in data["categories"]]
-        self.assertIn("ALL", cat_ids)
-        self.assertIn("AGRICULTURE", cat_ids)
-        self.assertIn("CYCLONE", cat_ids)
-
-    def test_news_sources_endpoint(self):
-        res = self.client.get("/api/news/sources")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertIn("sources", data)
-        self.assertGreater(data["total"], 0)
-        source_types = {s["type"] for s in data["sources"]}
-        self.assertIn("GOVERNMENT", source_types)
-        self.assertIn("GLOBAL", source_types)
-        self.assertIn("SCIENCE", source_types)
-
-    def test_news_caching_layer(self):
-        # First call populates cache
-        res1 = weather_news_service.get_weather_news(category="ALL", limit=5)
-        # Second call returns cached list
-        res2 = weather_news_service.get_weather_news(category="ALL", limit=5)
-        self.assertEqual(len(res1), len(res2))
-        self.assertEqual([a["id"] for a in res1], [a["id"] for a in res2])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        first = "IMD Issues Cyclone Alert for Coastal Andhra"
+        second = "Depression in Bay: Cyclone Alert for Coastal Andhra Coast"
+        self.assertGreater(news.WeatherNewsService.calculate_similarity(first, second), 0.40)
+        self.assertLess(
+            news.WeatherNewsService.calculate_similarity(first, "Sowing Advisory for Kharif"), 0.15
+        )

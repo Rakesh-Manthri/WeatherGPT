@@ -79,31 +79,15 @@ class WeatherShareCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00E676),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.cloud_rounded, size: 15, color: Color(0xFF0F172A)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Weather GPT',
-                    style: TextStyle(
-                      fontFamily: 'serif',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ],
+              const Text(
+                'Weather GPT',
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  letterSpacing: -0.2,
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),

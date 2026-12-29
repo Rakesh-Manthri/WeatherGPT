@@ -8,7 +8,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![WeatherNext 3](https://img.shields.io/badge/DeepMind-WeatherNext%203-4285F4?logo=google&logoColor=white)](https://deepmind.google)
-[![Tests](https://img.shields.io/badge/Tests-104%20Passed-00E676?logo=checkmarx&logoColor=white)](test/)
+[![Tests](https://img.shields.io/badge/Tests-Flutter%20%2B%20FastAPI-00E676?logo=checkmarx&logoColor=white)](test/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 </div>
@@ -134,6 +134,14 @@ flowchart TD
 
 ---
 
+## Weather and agriculture news
+
+The Flutter news screen reads publisher reports from the backend. Set `BACKEND_URL` in the Flutter environment for release builds. The server checks public feeds from BBC Science & Environment, Times of India, GDACS and ScienceDaily. Optional `NEWS_API_KEY` and `GNEWS_API_KEY` values belong in **backend/.env only**. Restart FastAPI after changing them.
+
+`GET /api/news/weather?category=MONSOON&source=ALL&limit=20` returns the newest matching reports with the original publication times, HTTPS links and contributing publishers. Filter by category or source type before deduplication. Limits range from 1 to 50. The service treats headlines as informational and keeps signed disaster alerts separate.
+
+Each server process refreshes feeds on demand after ten minutes. A response can be `live`, `partial` when some publishers are unavailable, or `stale` when a failed refresh leaves older results. The server keeps earlier results for up to six hours. If every relevant source fails without usable results, it returns HTTP 503 with a retry interval. The app labels previously saved reports and offers a retry when none are available.
+
 ## 📂 Project Structure
 
 ```
@@ -184,7 +192,7 @@ WeatherGPT/
 │       │   └── widgets/
 │       │       ├── weather_card_bubble.dart        # Interactive Weather Card Bubble
 │       │       └── weather_share_card.dart         # Branded RepaintBoundary Share Card
-│       ├── news/screens/news_screen.dart           # Curated Weather News Interface
+│       ├── news/screens/news_screen.dart           # Weather news and saved reports
 │       ├── voice/screens/voice_assistant_screen.dart # Indic Voice Assistant Screen
 │       └── profile/screens/settings_screen.dart    # App Settings & Model Providers
 │
@@ -283,19 +291,19 @@ flutter analyze
 ```
 
 ### Test Coverage Highlights:
-- **53 Backend Tests (`backend/tests/`)**:
+- **Backend Tests (`backend/tests/`)**:
   - `test_spatial_downscaling.py`: Lapse rate, hypsometric pressure, UHI warming, aspect solar bias, Magnus equation.
   - `test_weathernext_primary.py`: 64-member ensemble aggregation, fallback handling, AQI dispersion grid generation.
   - `test_panchangam_rag.py`: 5 limbs calculation, Muhurtham windows, festival detection, agricultural suitability scoring.
   - `test_alert_signing.py`: ECDSA secp256k1 signature validation, HMAC verification, tampered payload rejection.
   - `test_indic_voice.py`: 7-language detection, Marathi disambiguation, unit phonetic expansion.
   - `test_guardrails.py`: Prompt injection interception, SQL/code execution defense.
-  - `test_news_service.py`: Multi-source aggregation, Jaccard semantic deduplication, category filtering.
-- **51 Flutter Tests (`test/`)**:
+  - `test_news_service.py`: Feed parsing, filter order, deduplication, partial outages and cache expiry.
+- **Flutter Tests (`test/`)**:
   - `live_weather_screen_test.dart`: Azure Day & Cosmic Midnight UI rendering, temperature curve, automatic GPS resolution, theme switcher.
   - `map_screen_test.dart`: RainViewer radar controls, playback toggles, AQI heatmap layer, weather report card preview modal.
   - `offline_edge_ai_test.dart`: On-device SLM inference, emergency helplines, conditional weather cards, cache invalidation.
-  - `news_screen_test.dart`: Category chip filters, clean card layouts.
+  - `news_client_test.dart` and `news_screen_test.dart` cover backend requests, link validation, saved reports and category changes.
   - `alert_verifier_test.dart`: On-device cryptographic signature checks and Geofence breach triggers.
 
 ---
@@ -312,7 +320,9 @@ flutter analyze
 | `/api/weather/aqi-grid` | `GET` | Spatial dispersion monitoring grid for GIS heatmap rendering. |
 | `/api/chat/completions` | `POST` | AI weather assistant with Gemini tool-calling and guardrails. |
 | `/api/chat/languages` | `GET` | Supported Indic vernacular languages and TTS metadata. |
-| `/api/news` | `GET` | Deduplicated real-time weather news and scientific bulletins. |
+| `/api/news/weather` or `/api/news` | `GET` | Weather and agriculture headlines with feed status. |
+| `/api/news/categories` | `GET` | Available category filters. |
+| `/api/news/sources` | `GET` | Configured providers, source types and last refresh outcomes. |
 | `/api/alerts/active` | `GET` | ECDSA-signed active disaster alerts and risk cells. |
 | `/api/alerts/verify` | `POST` | Cryptographic signature validation for alert payloads. |
 

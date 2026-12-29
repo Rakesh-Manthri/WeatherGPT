@@ -1,27 +1,29 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/api/weather_api_client.dart';
+import '../../../core/api/weather_news_feed.dart';
 import '../../../core/ui/weather_navigation.dart';
 import '../../../core/ui/weather_style.dart';
 
 class NewsScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
-  const NewsScreen({super.key, this.onBack});
+  final WeatherApiClient? apiClient;
+
+  const NewsScreen({super.key, this.onBack, this.apiClient});
 
   @override
   State<NewsScreen> createState() => _NewsScreenState();
 }
 
-enum _Feed { live, saved, examples }
-
 class _NewsScreenState extends State<NewsScreen> {
-  final WeatherApiClient _apiClient = WeatherApiClient();
+  late final _apiClient = widget.apiClient ?? WeatherApiClient();
   String _selectedCategory = 'ALL';
   bool _isLoading = true;
   List<Map<String, dynamic>> _articles = [];
-  _Feed _feed = _Feed.live;
+  FeedStatus _feed = FeedStatus.live;
   int _request = 0;
 
   static const _categories = {
@@ -30,7 +32,7 @@ class _NewsScreenState extends State<NewsScreen> {
     'AGRICULTURE': 'Krishi & Sowing',
     'CYCLONE': 'Cyclones & Squalls',
     'MONSOON': 'Monsoon Surge',
-    'CLIMATE': 'Microclimate & UHI',
+    'CLIMATE': 'Weather & Climate',
   };
 
   @override
@@ -39,46 +41,47 @@ class _NewsScreenState extends State<NewsScreen> {
     _loadNews();
   }
 
-  // Earlier versions also saved the built-in offline examples to the cache.
-  bool _isExample(Map<String, dynamic> item) =>
-      item['id']?.toString().startsWith('NEWS-OFFLINE-') ?? false;
+  List<Map<String, dynamic>> _saved(SharedPreferences prefs, String category) {
+    for (final key in {'cached_news_$category', 'cached_news_ALL'}) {
+      try {
+        final raw = jsonDecode(prefs.getString(key) ?? '[]');
+        if (raw is! List) continue;
+        final reports = raw
+            .whereType<Map<String, dynamic>>()
+            .where(WeatherNewsFeed.isReport)
+            .where((item) => category == 'ALL' || item['category'] == category)
+            .toList();
+        if (reports.isNotEmpty) return reports;
+      } on FormatException {
+        // A damaged category cache can still fall back to the all-updates feed.
+      }
+    }
+    return [];
+  }
 
   Future<void> _loadNews() async {
     final request = ++_request;
     final category = _selectedCategory;
-    final key = 'cached_news_$category';
     setState(() => _isLoading = true);
 
-    var items = <Map<String, dynamic>>[];
-    var feed = _Feed.live;
+    WeatherNewsFeed? result;
     try {
-      items = await _apiClient.getWeatherNews(
-        category: category,
-        source: 'ALL',
-        limit: 20,
-      );
-      if (WeatherApiClient.forceOfflineMode || items.any(_isExample)) {
-        feed = _Feed.examples;
-      }
+      result = await _apiClient.getWeatherNews(category: category, limit: 20);
     } catch (error) {
       debugPrint('Could not load bulletins: $error');
-      feed = _Feed.saved;
     }
     if (!mounted || request != _request) return;
-
+    var items = result?.articles ?? <Map<String, dynamic>>[];
+    var feed = result?.status ?? FeedStatus.unavailable;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (feed == _Feed.live) {
-        await prefs.setString(key, jsonEncode(items));
-      } else {
-        final saved = (jsonDecode(prefs.getString(key) ?? '[]') as List)
-            .whereType<Map<String, dynamic>>()
-            .where((article) => !_isExample(article))
-            .toList();
-        if (saved.isNotEmpty) {
-          items = saved;
-          feed = _Feed.saved;
-        }
+      if (!mounted || request != _request) return;
+      if (feed == FeedStatus.live ||
+          (feed == FeedStatus.partial && items.isNotEmpty)) {
+        await prefs.setString('cached_news_$category', jsonEncode(items));
+      } else if (items.isEmpty) {
+        items = _saved(prefs, category);
+        if (items.isNotEmpty) feed = FeedStatus.saved;
       }
     } catch (error) {
       debugPrint('Could not read or save bulletins: $error');
@@ -90,6 +93,16 @@ class _NewsScreenState extends State<NewsScreen> {
       _isLoading = false;
     });
   }
+
+  String get _notice => switch (_feed) {
+    FeedStatus.saved =>
+      WeatherApiClient.forceOfflineMode
+          ? 'Offline · Showing saved bulletins'
+          : 'Refresh failed · Showing saved bulletins',
+    FeedStatus.partial => 'Some publishers are unavailable',
+    FeedStatus.stale => 'Showing earlier reports · Refresh delayed',
+    _ => '',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +153,7 @@ class _NewsScreenState extends State<NewsScreen> {
               ],
             ),
           ),
-          if (!_isLoading && _feed != _Feed.live)
+          if (!_isLoading && _notice.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Row(
@@ -153,9 +166,7 @@ class _NewsScreenState extends State<NewsScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _feed == _Feed.examples
-                          ? 'Offline · Sample bulletins only'
-                          : 'Offline · Showing saved bulletins',
+                      _notice,
                       style: const TextStyle(
                         color: WeatherStyle.muted,
                         fontSize: 13,
@@ -189,9 +200,11 @@ class _NewsScreenState extends State<NewsScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  _feed == _Feed.live
+                                  _feed != FeedStatus.unavailable
                                       ? 'No reports in this category'
-                                      : 'No bulletins available offline',
+                                      : WeatherApiClient.forceOfflineMode
+                                      ? 'No bulletins available offline'
+                                      : 'Couldn’t reach the news service',
                                   textAlign: TextAlign.center,
                                 ),
                                 TextButton(
@@ -206,7 +219,6 @@ class _NewsScreenState extends State<NewsScreen> {
                         return _WeatherNewsCard(
                           key: ValueKey(article['id'] ?? index),
                           article: article,
-                          example: _feed == _Feed.examples,
                         );
                       },
                     ),
@@ -220,13 +232,8 @@ class _NewsScreenState extends State<NewsScreen> {
 
 class _WeatherNewsCard extends StatelessWidget {
   final Map<String, dynamic> article;
-  final bool example;
 
-  const _WeatherNewsCard({
-    super.key,
-    required this.article,
-    required this.example,
-  });
+  const _WeatherNewsCard({super.key, required this.article});
 
   String _formatTimeAgo(num epochSec) {
     final seconds =
@@ -246,7 +253,13 @@ class _WeatherNewsCard extends StatelessWidget {
       'ADVISORY' => const Color(0xFF255FA0),
       _ => WeatherStyle.teal,
     };
-    final citations = (article['citations'] as List?) ?? [];
+    final citations = article['citations'] is List
+        ? (article['citations'] as List)
+              .whereType<String>()
+              .where((ref) => ref != article['source'])
+              .toList()
+        : <String>[];
+    final url = WeatherNewsFeed.publisherLink(article['source_url']);
     final published = article['published_at'];
     return Material(
       color: Colors.white,
@@ -291,7 +304,7 @@ class _WeatherNewsCard extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                if (!example && published is num)
+                if (published is num)
                   Text(
                     _formatTimeAgo(published),
                     style: const TextStyle(
@@ -311,11 +324,14 @@ class _WeatherNewsCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              article['summary']?.toString() ?? '',
-              style: const TextStyle(fontSize: 15, height: 1.45),
-            ),
+            if (article['summary'] is String &&
+                article['summary'].isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                article['summary'],
+                style: const TextStyle(fontSize: 15, height: 1.45),
+              ),
+            ],
             if (article['source'] != null || citations.isNotEmpty) ...[
               const Divider(color: WeatherStyle.line, height: 26),
               if (article['source'] != null)
@@ -326,6 +342,30 @@ class _WeatherNewsCard extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
+                ),
+              if (url != null)
+                TextButton.icon(
+                  onPressed: () async {
+                    try {
+                      if (await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                        return;
+                      }
+                    } catch (_) {
+                      // Devices without a browser may throw instead of returning false.
+                    }
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Couldn’t open this report'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('Read original'),
                 ),
               if (citations.isNotEmpty)
                 ExpansionTile(

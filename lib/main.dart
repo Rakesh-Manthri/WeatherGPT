@@ -297,15 +297,12 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!compact) ...[
-                      if (_isIncognito)
-                        const Icon(
-                          Icons.visibility_off_outlined,
-                          size: 50,
-                          color: WeatherStyle.teal,
-                        )
-                      else
-                        const WeatherMark(),
+                    if (!compact && _isIncognito) ...[
+                      const Icon(
+                        Icons.visibility_off_outlined,
+                        size: 50,
+                        color: WeatherStyle.teal,
+                      ),
                       const SizedBox(height: 12),
                     ],
                     if (!typing || constraints.maxHeight >= 260) ...[

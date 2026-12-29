@@ -1,0 +1,89 @@
+.weather-logo { aspect-ratio: 1; height: auto; flex-shrink: 0 }
+.logo-pause { margin-top: 12px; font-size: 13px; text-decoration: underline; text-underline-offset: 4px }
+@media (prefers-reduced-motion: reduce) { .logo-pause { display: none } }
+@media (max-width: 850px) { footer { flex-wrap: wrap } }
+.logo-link:hover { text-decoration: underline; text-underline-offset: 4px }
+body:has(.logo-gallery[open]) { overflow: hidden }
+.logo-gallery {
+  width: min(880px, 94vw);
+  max-height: 94svh;
+  background: #f7f8f6;
+  border: 0;
+  border-radius: 28px;
+  padding: clamp(18px, 4vw, 38px);
+  color: #122f3b;
+  overscroll-behavior: contain;
+}
+.logo-gallery::backdrop { background: #092434b8; backdrop-filter: blur(9px) }
+.logo-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px }
+.logo-heading h2 { font-size: clamp(27px, 4vw, 46px) }
+.logo-heading .circle { border: 1px solid var(--hairline); width: 40px; height: 40px; flex-shrink: 0 }
+.logo-content { display: grid; grid-template-columns: 31% 1fr; align-items: center; gap: 5% }
+.logo-preview { text-align: center }
+.logo-preview svg { width: min(94%, 196px) }
+.logo-preview h3 { margin: 16px 0 12px }
+.swatches { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 8px 14px }
+.swatches span { font: 12px ui-monospace, monospace; display: flex; align-items: center; gap: 6px }
+.swatches i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--hairline) }
+.logo-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+.logo-options button {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 12px 0 10px;
+}
+.logo-options button:hover { background: #e6edee }
+.logo-options button[aria-pressed=true] { border-color: #547b8f; background: white }
+@media (max-width: 880px) {
+  .logo-content { grid-template-columns: 1fr; gap: 24px }
+  .logo-preview { display: flex; justify-content: center; gap: 24px; align-items: center }
+  .logo-preview svg { width: clamp(78px, 23vw, 136px) }
+  .logo-preview h3 { margin-top: 0 }
+  .logo-gallery { width: min(580px, 94vw) }
+}
+@media (max-width: 510px) {
+  .logo-preview { gap: 14px }
+  .logo-options { grid-template-columns: repeat(3, 1fr); gap: 4px }
+  .logo-options button { font-size: 12px; padding: 7px 0; gap: 5px }
+  .logo-options svg { width: 48px }
+  .logo-heading { margin-bottom: 18px }
+  .logo-heading .circle { width: 32px; height: 32px }
+  .logo-heading svg { width: 18px }
+  .logo-preview h3 { font-size: 21px }
+  .swatches { gap: 6px 8px }
+  .swatches span { font-size: 10px; gap: 4px }
+  .swatches i { width: 12px; height: 12px }
+  .logo-content { gap: 16px }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moving .floating { animation: cloud-float 10s ease-in-out infinite }
+  .moving .halo, .moving .star { animation: sky-pulse 5s ease-in-out infinite alternate }
+  .moving .dusk { animation: horizon-light 8s ease-in-out infinite alternate }
+  .moving .heat { animation: heat-shimmer 3s ease-in-out infinite alternate }
+  .moving .breeze { animation: wind-flow 6s ease-in-out infinite alternate }
+  .moving .drop { animation: rainfall 2.5s linear infinite }
+  .moving .snowflake { animation: snowfall 5s linear infinite }
+  .moving .flash { animation: cloud-flash 10s ease-in-out infinite }
+  .weather-logo.moving * { animation-play-state: var(--playback, running) }
+}
+@keyframes cloud-float { 25% { transform: translateY(9px) } 75% { transform: translateY(-9px) } }
+@keyframes sky-pulse { from { opacity: .42 } to { opacity: .92 } }
+@keyframes horizon-light { from { opacity: .01 } to { opacity: .26 } }
+@keyframes heat-shimmer { from { transform: skewX(-2deg) } to { transform: skewX(3deg) translateY(-14px) } }
+@keyframes wind-flow { from { transform: translateX(-64px) } to { transform: translateX(86px) } }
+@keyframes rainfall {
+  from { transform: translate(0, 0); opacity: 0 }
+  35%, 65% { opacity: 1 }
+  to { transform: translate(-34px, 173px); opacity: 0 }
+}
+@keyframes snowfall {
+  from { transform: translate(0, 0); opacity: 0 }
+  40% { transform: translate(17px, 70px) rotate(16deg); opacity: 1 }
+  to { transform: translate(-4px, 173px) rotate(38deg); opacity: 0 }
+}
+@keyframes cloud-flash { 0%, 41%, 58%, 100% { opacity: .1 } 50% { opacity: .82 } }
