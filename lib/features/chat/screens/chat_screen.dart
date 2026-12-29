@@ -459,20 +459,14 @@ class _ChatScreenState extends State<ChatScreen> {
         if (_messages.isEmpty) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 42),
-            child: Column(
-              children: [
-                WeatherMark(size: 44),
-                SizedBox(height: 18),
-                Text(
-                  'What’s on your mind?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 23,
-                    fontFamily: 'Source Serif',
-                    letterSpacing: -.8,
-                  ),
-                ),
-              ],
+            child: Text(
+              'What’s on your mind?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 23,
+                fontFamily: 'Source Serif',
+                letterSpacing: -.8,
+              ),
             ),
           );
         }

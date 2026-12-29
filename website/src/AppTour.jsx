@@ -33,8 +33,8 @@ const screens = [
   {
     id: 'news', label: 'News', Icon: Newspaper, scene: 'monsoon',
     title: 'Check the source',
-    text: 'Filter bulletins by topic, from cyclones to sowing conditions. Expand the references behind a report or revisit saved bulletins offline.',
-    alt: 'Sample weather and agriculture bulletins with regions, severity and expandable references',
+    text: 'Filter bulletins by topic, from cyclones to sowing conditions. Open the original story from its publisher or revisit saved reports offline.',
+    alt: 'Saved weather and agriculture bulletins with publication times and links to the original reports',
   },
   {
     id: 'settings', label: 'Offline', Icon: Settings, scene: 'night',

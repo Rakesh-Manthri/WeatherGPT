@@ -523,16 +523,10 @@ class ProfileScreenState extends State<ProfileScreen> {
             else if (_chatSessions.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Column(
-                  children: [
-                    WeatherMark(size: 42),
-                    SizedBox(height: 16),
-                    Text(
-                      'Your saved conversations will appear here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: WeatherStyle.muted),
-                    ),
-                  ],
+                child: Text(
+                  'Your saved conversations will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: WeatherStyle.muted),
                 ),
               )
             else ...[

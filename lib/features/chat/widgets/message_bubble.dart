@@ -220,19 +220,13 @@ class MessageBubble extends StatelessWidget {
                   children: [
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        children: [
-                          WeatherMark(size: 25),
-                          SizedBox(width: 9),
-                          Text(
-                            'Weather GPT',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                              letterSpacing: -.35,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'Weather GPT',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          letterSpacing: -.35,
+                        ),
                       ),
                     ),
                     if (message.isOfflineEdgeAi)
