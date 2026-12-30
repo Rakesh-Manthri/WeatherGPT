@@ -66,7 +66,7 @@ jobs:
             echo "Constructed .env from individual repository secrets."
           else
             cp .env.example .env
-            echo "::warning::No APP_ENV_FILE or individual env secrets configured; falling back to .env.example placeholders."
+            echo "Using .env.example defaults (no optional repository secrets configured)."
           fi
 
       - name: Install Dart/Flutter dependencies
@@ -137,12 +137,15 @@ jobs:
           RELEASE_TAG: ${{ steps.package.outputs.release_tag }}
           REPO: ${{ github.repository }}
         run: |
+          RELEASE_FLAGS=(--latest)
+          case "$RELEASE_TAG" in
+            *-*) RELEASE_FLAGS=(--prerelease) ;;
+          esac
+
           if ! gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
-            PRERELEASE_FLAG=""
-            case "$RELEASE_TAG" in
-              *-*) PRERELEASE_FLAG="--prerelease" ;;
-            esac
-            # shellcheck disable=SC2086
-            gh release create "$RELEASE_TAG" -R "$REPO" --title "WeatherGPT ${RELEASE_TAG}" --generate-notes $PRERELEASE_FLAG
+            gh release create "$RELEASE_TAG" -R "$REPO" \
+              --title "WeatherGPT ${RELEASE_TAG}" \
+              --generate-notes \
+              "${RELEASE_FLAGS[@]}"
           fi
           gh release upload "$RELEASE_TAG" dist-apk/* -R "$REPO" --clobber
