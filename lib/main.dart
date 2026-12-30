@@ -13,6 +13,8 @@ import 'features/map/screens/map_screen.dart';
 import 'features/weather/screens/live_weather_screen.dart';
 import 'core/ui/weather_style.dart';
 import 'core/ui/weather_navigation.dart';
+import 'core/ui/adaptive_weather_logo.dart';
+import 'core/ui/dynamic_app_icon_service.dart';
 import 'features/chat/widgets/weather_composer.dart';
 import 'features/chat/widgets/weather_prompts.dart';
 import 'core/localization/locale_service.dart';
@@ -20,6 +22,7 @@ import 'core/api/weather_api_client.dart';
 import 'core/ai/offline_edge_ai_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'core/cache/local_chat_store.dart';
+import 'core/cache/offline_weather_cache.dart';
 
 import 'core/api/supabase_guard.dart';
 
@@ -83,6 +86,14 @@ void main() async {
   }
 
   try {
+    final cachedTelemetry = await OfflineWeatherCache.instance
+        .getCachedTelemetry(provider: WeatherApiClient.primaryProvider);
+    await DynamicAppIconService.instance.init(cachedTelemetry: cachedTelemetry);
+  } catch (e) {
+    debugPrint("Failed to initialize DynamicAppIconService: $e");
+  }
+
+  try {
     await OfflineEdgeAiService.instance.init();
   } catch (e) {
     debugPrint("Failed to initialize OfflineEdgeAiService: $e");
@@ -137,7 +148,8 @@ class WeatherGptScreen extends StatefulWidget {
   State<WeatherGptScreen> createState() => _WeatherGptScreenState();
 }
 
-class _WeatherGptScreenState extends State<WeatherGptScreen> {
+class _WeatherGptScreenState extends State<WeatherGptScreen>
+    with WidgetsBindingObserver {
   bool _showMap = false;
   final _inputFocus = FocusNode();
   bool _isIncognito = false;
@@ -150,11 +162,20 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: 1);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      DynamicAppIconService.instance.onAppBackgrounded();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inputFocus.dispose();
     _pageController.dispose();
     _inputController.dispose();
@@ -297,13 +318,24 @@ class _WeatherGptScreenState extends State<WeatherGptScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!compact && _isIncognito) ...[
-                      const Icon(
-                        Icons.visibility_off_outlined,
-                        size: 50,
-                        color: WeatherStyle.teal,
-                      ),
-                      const SizedBox(height: 12),
+                    if (!compact) ...[
+                      if (_isIncognito)
+                        const Icon(
+                          Icons.visibility_off_outlined,
+                          size: 50,
+                          color: WeatherStyle.teal,
+                        )
+                      else
+                        ValueListenableBuilder<WeatherLogoState>(
+                          valueListenable:
+                              DynamicAppIconService.instance.currentLogoState,
+                          builder: (context, logoState, _) =>
+                              AdaptiveWeatherLogo(
+                                state: logoState,
+                                size: 62,
+                              ),
+                        ),
+                      const SizedBox(height: 14),
                     ],
                     if (!typing || constraints.maxHeight >= 260) ...[
                       Text(

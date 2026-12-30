@@ -9,6 +9,9 @@ import '../../../core/cache/offline_weather_cache.dart';
 import '../../../core/api/supabase_guard.dart';
 import '../../../core/ui/weather_navigation.dart';
 import '../../../core/ui/weather_style.dart';
+import '../../../core/ui/adaptive_weather_logo.dart';
+import '../../../core/ui/dynamic_app_icon_service.dart';
+import '../widgets/app_icon_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -43,6 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cap = await DeviceCapabilityChecker.check();
     final cacheAge = await OfflineWeatherCache.instance.getCacheAgeString(provider: _selectedProvider);
     final data = await OfflineWeatherCache.instance.getCachedTelemetry(provider: _selectedProvider);
+    await DynamicAppIconService.instance.init(cachedTelemetry: data);
     if (mounted) {
       setState(() {
         _capabilityResult = cap;
@@ -660,6 +664,120 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 24),
 
+          // App Icon & Dynamic Logo Section
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Text(
+              'App icon & logo',
+              style: TextStyle(
+                fontFamily: 'Source Serif',
+                fontSize: 22,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -.6,
+                color: WeatherStyle.ink,
+              ),
+            ),
+          ),
+
+          ValueListenableBuilder<WeatherLogoState>(
+            valueListenable: DynamicAppIconService.instance.currentLogoState,
+            builder: (context, logoState, _) {
+              return ValueListenableBuilder<String>(
+                valueListenable: DynamicAppIconService.instance.selectedIconKey,
+                builder: (context, selectedKey, _) {
+                  final selectedLabel =
+                      WeatherLogoState.fromId(selectedKey)?.label ??
+                      'Classic default';
+                  return _SettingsTile(
+                    icon: Icons.palette_outlined,
+                    leadingWidget: AdaptiveWeatherLogo(
+                      state: logoState,
+                      size: 40,
+                    ),
+                    title: 'Choose app icon & logo',
+                    subtitle: DynamicAppIconService.instance.isIosManualOnly
+                        ? 'Icon: $selectedLabel · Manual switch (iOS alerts on change)'
+                        : 'Logo: ${logoState.label} · Icon: $selectedLabel',
+                    onTap: () => AppIconPickerSheet.show(context),
+                  );
+                },
+              );
+            },
+          ),
+
+          if (DynamicAppIconService.instance.supportsAutomaticBackgroundSwitch) ...[
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: WeatherStyle.soft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_outlined,
+                      size: 20,
+                      color: WeatherStyle.teal,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Weather-reactive app icon',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1C1C1E),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Updates your launcher icon when moving to background (max once every 2 hours)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WeatherStyle.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable:
+                        DynamicAppIconService.instance.autoReactiveEnabled,
+                    builder: (context, enabled, _) => Switch.adaptive(
+                      value: enabled,
+                      activeTrackColor: WeatherStyle.teal,
+                      onChanged: (val) async {
+                        await DynamicAppIconService.instance
+                            .setAutoReactiveEnabled(val);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 24),
+
           // Offline Edge AI Section Header
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -1001,6 +1119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 /// Reusable settings list tile
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
+  final Widget? leadingWidget;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -1011,6 +1130,7 @@ class _SettingsTile extends StatelessWidget {
 
   const _SettingsTile({
     required this.icon,
+    this.leadingWidget,
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -1046,19 +1166,20 @@ class _SettingsTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: iconBgColor ?? WeatherStyle.soft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 20,
-                        color: iconColor ?? WeatherStyle.teal,
-                      ),
-                    ),
+                    leadingWidget ??
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: iconBgColor ?? WeatherStyle.soft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 20,
+                            color: iconColor ?? WeatherStyle.teal,
+                          ),
+                        ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

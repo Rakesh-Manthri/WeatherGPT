@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    
+
     <application
         android:label="Weather GPT"
         android:name="${applicationName}"
@@ -30,11 +30,191 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
         </activity>
+
+        <!-- Launcher aliases: keep exactly one enabled at a time. LauncherDefault
+             preserves the original icon until the user opts in to a weather icon. -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPartlyCloudy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_partly_cloudy"
+            android:roundIcon="@mipmap/ic_weather_partly_cloudy"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSunny"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_sunny"
+            android:roundIcon="@mipmap/ic_weather_sunny"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherOvercast"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_overcast"
+            android:roundIcon="@mipmap/ic_weather_overcast"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherRainy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_rainy"
+            android:roundIcon="@mipmap/ic_weather_rainy"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherThunderstorm"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_thunderstorm"
+            android:roundIcon="@mipmap/ic_weather_thunderstorm"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSnowfall"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_snowfall"
+            android:roundIcon="@mipmap/ic_weather_snowfall"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFoggy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_foggy"
+            android:roundIcon="@mipmap/ic_weather_foggy"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherWindy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_windy"
+            android:roundIcon="@mipmap/ic_weather_windy"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherClearNight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_clear_night"
+            android:roundIcon="@mipmap/ic_weather_clear_night"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherRainyNight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_rainy_night"
+            android:roundIcon="@mipmap/ic_weather_rainy_night"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherHeatwave"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_heatwave"
+            android:roundIcon="@mipmap/ic_weather_heatwave"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSunset"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_weather_sunset"
+            android:roundIcon="@mipmap/ic_weather_sunset"
+            android:label="Weather GPT"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

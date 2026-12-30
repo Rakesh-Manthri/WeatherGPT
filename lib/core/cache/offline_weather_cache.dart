@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../ui/dynamic_app_icon_service.dart';
 
 /// Manages on-device persistent caching of meteorological telemetry,
 /// 1km spatial downscaling, and Panchangam data for zero-connectivity Edge AI.
@@ -18,6 +19,7 @@ class OfflineWeatherCache {
   /// Persist the latest structured weather telemetry into local storage.
   /// If a provider is specified (or derived from weatherData), telemetry is also cached under the provider's key.
   Future<void> saveTelemetry(Map<String, dynamic> weatherData, {String? provider}) async {
+    DynamicAppIconService.instance.updateFromTelemetry(weatherData);
     try {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now().toIso8601String();
